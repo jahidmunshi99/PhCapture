@@ -95,8 +95,10 @@ test('full-screen capture, annotate, crop, undo, copy and save', async () => {
   const corner = { x: Math.round(display.width * 0.2), y: Math.round(display.height * 0.2) }
   const saved = await inspectImage(app, join(saveDir, files[0]), corner.x + 1, corner.y + 1)
   expect([saved.width, saved.height]).toEqual([display.width, display.height])
-  expect(saved.rgb[0]).toBeGreaterThan(200)
-  expect(saved.rgb[1]).toBeLessThan(100)
+  // macOS colour management shifts exact values, so check the pixel is clearly red.
+  const [r, g, b] = saved.rgb
+  expect(r).toBeGreaterThan(150)
+  expect(r - Math.max(g, b)).toBeGreaterThan(80)
 
   // Crop to the left half and save again; the file is the cropped size.
   await page.getByRole('button', { name: 'Crop' }).click()
