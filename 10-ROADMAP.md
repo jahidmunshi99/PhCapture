@@ -1,0 +1,107 @@
+# 10 — Development Roadmap
+
+Build in vertical slices. Do not attempt every feature at once.
+
+## Phase 0 — Product and technical validation
+
+Deliverables:
+- Confirm project name and repository ownership.
+- Verify current Electron, React, Vite and FFmpeg compatibility.
+- Prototype display capture on Windows and macOS.
+- Prototype microphone capture on both platforms.
+- Prototype system audio independently on both platforms.
+- Test camera capture and circular compositing.
+- Decide native backend strategy.
+- Review licensing and packaging implications.
+
+**Exit gate:** a short technical report demonstrates the highest-risk features on real packaged builds.
+
+## Phase 1 — Desktop foundation
+
+Deliverables:
+- Electron app shell.
+- React interface and design tokens.
+- Secure preload bridge.
+- Settings persistence.
+- Theme switching.
+- App menus and window lifecycle.
+- CI checks for lint/build/test.
+
+**Exit gate:** app launches reliably on both platforms and passes basic security review.
+
+## Phase 2 — Screenshot MVP
+
+Deliverables:
+- Full-screen capture.
+- Window capture.
+- Region selection.
+- Multi-display selection.
+- PNG/JPEG export.
+- Clipboard copy.
+- Basic screenshot editor: crop, arrow, text, shapes, undo/redo.
+
+**Exit gate:** screenshot workflows pass platform QA.
+
+## Phase 3 — Recording MVP
+
+Deliverables:
+- Display/window/region recording.
+- Start, pause, resume, stop.
+- Microphone capture.
+- System audio on verified supported configurations.
+- MP4 export.
+- Recording timer and output folder.
+- Basic recovery and error handling.
+
+**Exit gate:** 30–60 minute recordings pass integrity and synchronization tests on target machines.
+
+## Phase 4 — Webcam and annotations
+
+Deliverables:
+- Camera selector and preview.
+- Circular webcam overlay.
+- Position and size controls.
+- Optional border.
+- Annotation toolbar.
+- Audio meters and mute controls.
+
+**Exit gate:** webcam and annotations are composited into the final recording and verified in exported files.
+
+## Phase 5 — Beta quality
+
+Deliverables:
+- Global shortcuts.
+- Recording library.
+- Export presets.
+- Improved diagnostics.
+- Accessibility pass.
+- Performance and disk-space handling.
+- Windows/macOS installers.
+- Public issue templates and beta release.
+
+**Exit gate:** no known critical data-loss or security issues.
+
+## Phase 6 — Stable 1.0
+
+Deliverables:
+- Stable feature matrix.
+- Signed/notarized releases where feasible.
+- Checksums and release notes.
+- User guide and troubleshooting docs.
+- License notices and third-party attributions.
+- Reproducible release workflow.
+
+## Later possibilities
+
+- Scrolling screenshots.
+- OCR and text extraction.
+- Cursor spotlight and click effects.
+- GIF export.
+- Separate microphone/system audio tracks.
+- Linux support.
+- Optional plugin architecture.
+- Optional video trimming and simple timeline.
+
+## Release discipline
+
+A feature is not “done” because it works on the developer's computer. It must pass packaged-build tests on each platform where it is advertised.

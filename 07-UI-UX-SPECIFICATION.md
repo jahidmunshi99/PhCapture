@@ -1,0 +1,122 @@
+# 07 — UI/UX Specification
+
+## 1. Visual direction
+
+Create a modern, calm, professional desktop utility. The interface should feel compact and precise, not like a complex streaming control room. Use a dark default theme with a polished light theme.
+
+Design references are conceptual only:
+- FastStone Capture: quick-access capture tools and minimal workflow.
+- OBS Studio: clear source and recording concepts, not its dense studio layout.
+- Modern productivity apps: restrained surfaces, consistent spacing and clear hierarchy.
+
+Do not copy proprietary layouts, icons, names or visual assets.
+
+## 2. Main application layout
+
+### Home screen
+- Left navigation: Home, Capture, Recordings, Settings.
+- Main area: large quick-action tiles for Screenshot and Screen Recording.
+- Recent captures / recordings list.
+- Small status area for permissions and selected devices.
+- Primary action always visually clear.
+
+### Quick capture toolbar
+A compact horizontal or vertical floating toolbar:
+- Full screen
+- Window
+- Region
+- Scrolling capture (when supported)
+- Screen recorder
+- Settings / more
+
+Toolbar should be movable, keyboard accessible and dismissible.
+
+### Recorder setup panel
+Sections:
+1. Capture source: display / window / region.
+2. Audio: microphone and system audio.
+3. Webcam: device, circular preview and position.
+4. Quality: resolution, FPS and output profile.
+5. Save location.
+6. Start recording button.
+
+Do not overwhelm first-time users. Place advanced options in a collapsible section.
+
+### Recording HUD
+- Recording indicator.
+- Elapsed time.
+- Pause/resume.
+- Stop.
+- Microphone mute.
+- Annotation toggle.
+- Webcam toggle if safe to change during capture.
+
+The HUD should stay outside the captured region when possible. Provide a safe positioning option.
+
+### Screenshot editor
+- Central canvas.
+- Left or top tool strip: crop, pen, arrow, rectangle, ellipse, text, blur, highlight.
+- Contextual properties panel.
+- Undo / redo.
+- Copy, save and export actions.
+- Non-destructive editing until export where practical.
+
+### Recording completion
+Show:
+- Preview thumbnail.
+- Duration and resolution.
+- File size.
+- Open file / open folder.
+- Rename.
+- Record again.
+- Optional export/conversion.
+
+## 3. Key user journeys
+
+### First recording
+Home → Record Screen → choose source → choose mic/system audio → optional webcam → Start → countdown → recording HUD → Stop → finalization → preview/save.
+
+### Quick screenshot
+Shortcut or toolbar → choose region/window/display → capture → editor → copy or save.
+
+### Circular webcam
+Record setup → enable camera → select device → circular preview → choose corner → adjust size → record → verify circle is composited in final output.
+
+### Permission denied
+Feature selection → permission explanation → open system settings guidance → user grants permission → retry → capability refresh.
+
+## 4. Interaction rules
+
+- Primary buttons use action verbs: “Record”, “Capture”, “Stop”, “Save”.
+- Destructive actions require confirmation when data may be lost.
+- Show progress for finalization and export.
+- Disable impossible actions rather than allowing silent failure.
+- Use tooltips for icon-only controls.
+- Support keyboard navigation and visible focus.
+- Provide empty, loading, success and error states.
+- Do not use color alone to communicate status.
+
+## 5. Motion
+
+- Short, subtle transitions (roughly 120–200 ms).
+- No decorative animation during recording.
+- Avoid layout shifts.
+- Respect reduced-motion preferences.
+
+## 6. Responsive desktop behavior
+
+The app is desktop-first, not mobile responsive. It must adapt to:
+- Small laptop windows.
+- Standard 1080p displays.
+- 4K and Retina scaling.
+- Multi-monitor arrangements.
+- OS title bar and menu conventions.
+
+## 7. Accessibility
+
+- Minimum comfortable text size.
+- High-contrast interactive states.
+- Keyboard shortcuts and focus order.
+- Screen-reader labels for controls.
+- Tooltips that do not contain the only explanation.
+- Color contrast aligned with WCAG 2.2 AA where applicable.

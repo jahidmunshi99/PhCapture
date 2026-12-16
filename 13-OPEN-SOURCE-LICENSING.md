@@ -1,0 +1,61 @@
+# 13 — Open-Source Licensing and Third-Party Notices
+
+## 1. Recommended application license
+
+Consider **MIT** for the PhCapture application code if the project owner wants a permissive license that allows reuse and commercial forks.
+
+Alternative: Apache-2.0 if explicit patent provisions are desired.
+
+The final choice must be made by the project owner before publishing. This document is not legal advice.
+
+## 2. FFmpeg compliance
+
+FFmpeg licensing depends on build configuration and enabled components. Some configurations are LGPL; enabling GPL components changes the applicable obligations. Certain external libraries can add further license requirements.
+
+Before shipping:
+- Select an exact FFmpeg build configuration.
+- Record FFmpeg version and configuration.
+- Review the license of every enabled component.
+- Include required license texts and notices.
+- Provide corresponding source or source-offer information where required.
+- Do not bundle a random prebuilt binary without verifying its provenance and license.
+- Reassess compliance whenever codecs or build flags change.
+
+## 3. Native libraries
+
+For every dependency, record:
+- Name and version.
+- License.
+- Source URL.
+- Whether it is bundled or dynamically linked.
+- Required notices.
+- Any redistribution obligations.
+
+## 4. Assets
+
+Use only:
+- Original project-created icons and illustrations.
+- Assets with compatible redistribution licenses.
+- Properly attributed assets where required.
+- Fonts whose licenses permit desktop app distribution.
+
+Do not copy FastStone branding, icons, screenshots or proprietary UI assets. Product inspiration does not grant rights to reuse assets or code.
+
+## 5. Third-party notices
+
+Ship a `THIRD-PARTY-NOTICES.md` file and make it accessible from the application’s About screen.
+
+## 6. Contributor terms
+
+Use a Developer Certificate of Origin (DCO) or Contributor License Agreement only after deciding which is appropriate for the project. Keep contribution requirements clear and consistent.
+
+## 7. Release checklist
+
+- [ ] Root application license selected and included.
+- [ ] All runtime dependencies inventoried.
+- [ ] FFmpeg build and configuration documented.
+- [ ] Required license texts bundled.
+- [ ] Font and icon licenses verified.
+- [ ] No proprietary FastStone assets included.
+- [ ] Notices available in repository and packaged app.
+- [ ] Release artifacts match documented source/build process.

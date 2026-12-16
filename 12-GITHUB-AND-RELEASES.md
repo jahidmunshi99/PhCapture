@@ -1,0 +1,129 @@
+# 12 — GitHub Repository and Releases
+
+## 1. Repository
+
+Suggested repository name: `phcapture`
+
+Suggested description:
+> Open-source desktop screen capture and recording app for Windows and macOS, with microphone/system audio, webcam overlay and screenshot annotation.
+
+Suggested topics:
+`screen-recorder`, `screen-capture`, `screenshot`, `electron`, `react`, `windows`, `macos`, `open-source`, `ffmpeg`
+
+## 2. Repository structure
+
+```text
+phcapture/
+├── README.md
+├── LICENSE
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── CHANGELOG.md
+├── docs/
+│   ├── product/
+│   ├── architecture/
+│   ├── design/
+│   ├── platform/
+│   └── user-guide/
+├── src/
+│   ├── main/
+│   ├── preload/
+│   ├── renderer/
+│   ├── capture-core/
+│   ├── platform/
+│   │   ├── windows/
+│   │   └── macos/
+│   ├── media/
+│   ├── editor/
+│   └── shared/
+├── tests/
+├── scripts/
+├── assets/
+└── .github/
+    ├── ISSUE_TEMPLATE/
+    ├── workflows/
+    └── PULL_REQUEST_TEMPLATE.md
+```
+
+This is a target structure, not a requirement to create empty folders immediately.
+
+## 3. Branching
+
+- `main`: always releasable.
+- `develop`: optional integration branch if the team needs it.
+- `feature/<short-name>`: feature work.
+- `fix/<short-name>`: bug fixes.
+- `release/<version>`: stabilization, if needed.
+
+For a solo project, a simpler trunk-based workflow is acceptable: short-lived branches and pull requests into `main`.
+
+## 4. Commit convention
+
+Use clear conventional commits:
+- `feat: add region screenshot capture`
+- `fix: handle missing microphone`
+- `docs: explain macOS permissions`
+- `test: cover recording state transitions`
+- `refactor: isolate platform capture adapter`
+- `build: update release workflow`
+
+## 5. GitHub Actions
+
+Recommended workflow stages:
+1. Install dependencies from lockfile.
+2. Lint and format checks.
+3. Unit tests.
+4. Build renderer and desktop app.
+5. Package Windows artifact on Windows runner.
+6. Package macOS artifact on macOS runner.
+7. Upload build artifacts for inspection.
+8. Publish release only from an approved tag/workflow.
+
+Do not assume a single operating-system runner can correctly produce all platform installers. Build on the target OS where required.
+
+## 6. Release naming
+
+Use semantic versions:
+- `v0.1.0-alpha.1`
+- `v0.5.0-beta.1`
+- `v1.0.0`
+
+Release notes should include:
+- New features.
+- Improvements.
+- Bug fixes.
+- Known issues.
+- OS compatibility.
+- Checksums.
+- Installation instructions.
+- Upgrade notes.
+
+## 7. Distribution formats
+
+Choose and test appropriate packages:
+- Windows: installer and/or portable build.
+- macOS: signed/notarized DMG or ZIP containing the app bundle.
+
+Document whether a build is signed. Never imply a build is signed or notarized when it is not.
+
+## 8. Signing secrets
+
+Store signing credentials in GitHub Actions secrets or a secure signing service. Restrict who can trigger release workflows. Never commit certificates, private keys, Apple credentials or tokens.
+
+## 9. Auto-update
+
+Treat auto-update as a later feature. First establish secure, signed releases and a reliable manual update path. If auto-update is added, verify artifact signatures and use a trusted release channel. Provide a way to disable update checks.
+
+## 10. Project health files
+
+Create:
+- `LICENSE`
+- `CONTRIBUTING.md`
+- `CODE_OF_CONDUCT.md`
+- `SECURITY.md`
+- `CHANGELOG.md`
+- Bug report template
+- Feature request template
+- Pull request template
+- GitHub Discussions guidelines, if enabled
