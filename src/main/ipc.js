@@ -1,0 +1,101 @@
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
+import { mkdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { IPC, PERMISSION_KINDS } from '@shared/ipc.js'
+import { validateSettingsPatch } from '@shared/settings.js'
+import { getPermissionSummary, openPermissionSettings } from './permissions.js'
+
+const ok = (data) => ({ ok: true, data })
+const fail = (code, message) => ({ ok: false, error: { code, message } })
+
+export function defaultSaveFolder() {
+  return join(app.getPath('videos'), 'PhCapture')
+}
+
+export function resolveSaveFolder(settings) {
+  return settings.saveFolder ?? defaultSaveFolder()
+}
+
+// What the renderer sees: settings plus resolved, display-only values.
+function publicSettings(settings) {
+  return { ...settings, resolvedSaveFolder: resolveSaveFolder(settings) }
+}
+
+// Applies settings that live in the OS rather than in the page.
+export function applySystemSettings(settings) {
+  nativeTheme.themeSource = settings.theme
+  if (process.platform === 'darwin' || process.platform === 'win32') {
+    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: settings.launchAtLogin })
+  }
+}
+
+// Only accept IPC from our own windows' main frame.
+function fromTrustedSender(event) {
+  return BrowserWindow.fromWebContents(event.sender) !== null && event.senderFrame === event.sender.mainFrame
+}
+
+function handle(channel, handler) {
+  ipcMain.handle(channel, async (event, ...args) => {
+    if (!fromTrustedSender(event)) return fail('FORBIDDEN', 'Request from an untrusted frame.')
+    try {
+      return await handler(event, ...args)
+    } catch (error) {
+      console.error(`[ipc] ${channel} failed`, error)
+      return fail('INTERNAL', 'Something went wrong. Please try again.')
+    }
+  })
+}
+
+export function registerIpc(store) {
+  store.onChange((settings) => {
+    applySystemSettings(settings)
+    BrowserWindow.getAllWindows().forEach((win) => win.webContents.send(IPC.settingsChanged, publicSettings(settings)))
+  })
+
+  handle(IPC.appInfo, () =>
+    ok({
+      name: app.getName(),
+      version: app.getVersion(),
+      platform: process.platform,
+      arch: process.arch,
+      electron: process.versions.electron
+    })
+  )
+
+  handle(IPC.settingsGet, () => ok(publicSettings(store.get())))
+
+  handle(IPC.settingsUpdate, async (_event, patch) => {
+    const check = validateSettingsPatch(patch)
+    if (!check.ok) return fail('INVALID', check.error)
+    return ok(publicSettings(await store.update(patch)))
+  })
+
+  handle(IPC.chooseSaveFolder, async (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = await dialog.showOpenDialog(win, {
+      title: 'Choose where PhCapture saves files',
+      defaultPath: resolveSaveFolder(store.get()),
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (result.canceled || result.filePaths.length === 0) return ok({ canceled: true })
+    const settings = await store.update({ saveFolder: result.filePaths[0] })
+    return ok({ canceled: false, settings: publicSettings(settings) })
+  })
+
+  handle(IPC.resetSaveFolder, async () => ok(publicSettings(await store.update({ saveFolder: null }))))
+
+  handle(IPC.openSaveFolder, async () => {
+    const folder = resolveSaveFolder(store.get())
+    await mkdir(folder, { recursive: true })
+    const message = await shell.openPath(folder)
+    return message ? fail('OPEN_FAILED', message) : ok({})
+  })
+
+  handle(IPC.permissionsGet, () => ok(getPermissionSummary()))
+
+  handle(IPC.permissionsOpenSettings, async (_event, kind) => {
+    if (!PERMISSION_KINDS.includes(kind)) return fail('INVALID', 'Unknown permission.')
+    const opened = await openPermissionSettings(kind)
+    return opened ? ok({}) : fail('NOT_AVAILABLE', 'This system has no settings page for that permission.')
+  })
+}

@@ -130,3 +130,20 @@ Do not use emoji as production interface icons.
 ## 8. Logo and app icon
 
 Create an original geometric mark combining a capture frame and a small recording dot or lens. It must remain legible at 16×16, 32×32, 128×128 and store-icon sizes. Provide monochrome and full-color variants. Avoid resembling FastStone, OBS or other existing product marks.
+
+## 9. Implementation notes (Phase 1, 2026-12-16)
+
+Tokens live in `src/renderer/src/theme/tokens.css` as CSS variables, switched with `data-theme` on `<html>`, and are exposed to Tailwind as `bg-surface`, `text-secondary`, `border-subtle` and so on.
+
+Changes made to the light theme so it works and meets WCAG AA:
+
+| Token | Documented | Used | Reason |
+|---|---|---|---|
+| `bg-elevated` (light) | `#FFFFFF` | `#EEF2F7` | White on white cards made hover and selected states invisible. |
+| `text-muted` (light) | `#7B8798` | `#5F6B7A` | `#7B8798` is 3.4:1 on the app background; `#5F6B7A` is 5.1:1. |
+| `accent-pressed`, `focus` (light) | not listed | `#066D97`, `#0369A1` | Needed for pressed buttons and keyboard focus. |
+
+Open questions for the project owner:
+
+- **Dark `text-muted` `#718096`** is 4.1:1 on `bg-surface`, just under AA for small text. Suggest `#8391A8` (5.2:1). Not changed yet.
+- **Light `accent` `#078FC7` with white text** is 3.6:1, under AA for 13–14 px button labels. Options: a darker accent such as `#066D97`, or dark text on the accent. Not changed yet.

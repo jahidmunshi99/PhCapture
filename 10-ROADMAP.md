@@ -105,3 +105,8 @@ Deliverables:
 ## Release discipline
 
 A feature is not “done” because it works on the developer's computer. It must pass packaged-build tests on each platform where it is advertised.
+
+## Progress log
+
+- **2026-12-16:** Phase 0 Capture Lab and feasibility report added (`docs/phase-0/feasibility-report.md`). Waiting for Windows and macOS Lab results before the engine decision.
+- **2026-12-16:** Phase 1 started in parallel: app shell in Design A, secure preload, versioned settings, dark/light/system theme, menus, window-state restore, single-instance lock, CI on Windows, macOS and Linux. Remaining for the Phase 1 exit gate: CI green on all three systems and a manual launch check of packaged builds on Windows and macOS.
