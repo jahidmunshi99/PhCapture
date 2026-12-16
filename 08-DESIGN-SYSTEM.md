@@ -28,7 +28,7 @@ Avoid gamer-style neon overload, excessive gradients, oversized dashboard cards 
 | `border-subtle` | `#26364D` | Dividers and borders |
 | `text-primary` | `#F1F5F9` | Main text |
 | `text-secondary` | `#A7B4C7` | Secondary text |
-| `text-muted` | `#718096` | Hints and disabled labels |
+| `text-muted` | `#8391A8` | Hints and disabled labels (was `#718096`, changed for contrast) |
 | `accent` | `#33B6EF` | Primary brand/action |
 | `accent-hover` | `#55C5F4` | Hover state |
 | `accent-pressed` | `#159BD5` | Pressed state |
@@ -48,9 +48,10 @@ Avoid gamer-style neon overload, excessive gradients, oversized dashboard cards 
 | `border-subtle` | `#E2E8F0` | Borders |
 | `text-primary` | `#172033` | Main text |
 | `text-secondary` | `#526176` | Secondary text |
-| `text-muted` | `#7B8798` | Hints |
-| `accent` | `#078FC7` | Primary action |
-| `accent-hover` | `#087EAE` | Hover |
+| `text-muted` | `#5F6B7A` | Hints (was `#7B8798`, changed for contrast) |
+| `accent` | `#0679A8` | Primary action (was `#078FC7`, changed for contrast) |
+| `accent-hover` | `#066D97` | Hover |
+| `accent-pressed` | `#055A7D` | Pressed state |
 | `success` | `#15803D` | Success |
 | `warning` | `#B45309` | Warning |
 | `danger` | `#DC2626` | Error |
@@ -141,9 +142,12 @@ Changes made to the light theme so it works and meets WCAG AA:
 |---|---|---|---|
 | `bg-elevated` (light) | `#FFFFFF` | `#EEF2F7` | White on white cards made hover and selected states invisible. |
 | `text-muted` (light) | `#7B8798` | `#5F6B7A` | `#7B8798` is 3.4:1 on the app background; `#5F6B7A` is 5.1:1. |
-| `accent-pressed`, `focus` (light) | not listed | `#066D97`, `#0369A1` | Needed for pressed buttons and keyboard focus. |
+| `focus` (light) | not listed | `#0369A1` | Needed for a visible keyboard focus ring. |
 
-Open questions for the project owner:
+Approved by the project owner on 2026-12-16 and now part of the tables in §2:
 
-- **Dark `text-muted` `#718096`** is 4.1:1 on `bg-surface`, just under AA for small text. Suggest `#8391A8` (5.2:1). Not changed yet.
-- **Light `accent` `#078FC7` with white text** is 3.6:1, under AA for 13–14 px button labels. Options: a darker accent such as `#066D97`, or dark text on the accent. Not changed yet.
+| Token | Before | Now | Contrast now |
+|---|---|---|---|
+| Dark `text-muted` | `#718096` (4.1:1 on surface) | `#8391A8` | 5.2:1 on `bg-surface`, 5.9:1 on `bg-app` |
+| Light `accent` | `#078FC7` (3.6:1 with white text) | `#0679A8` | 4.9:1 with white text |
+| Light `accent-hover` / `accent-pressed` | `#087EAE` / — | `#066D97` / `#055A7D` | 5.8:1 / 7.6:1 with white text |
