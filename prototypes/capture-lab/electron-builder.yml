@@ -1,0 +1,35 @@
+# Packaging config for the Phase 0 Capture Lab. Builds are unsigned test builds.
+appId: org.phcapture.capturelab
+productName: PhCapture Capture Lab
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: zip
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # Ad-hoc signature only. macOS ties Screen Recording permission to the signature,
+  # so re-grant permission after installing a new Lab build.
+  identity: '-'
+  notarize: false
+  extendInfo:
+    NSMicrophoneUsageDescription: PhCapture Capture Lab records your microphone only when you start a microphone test.
+    NSCameraUsageDescription: PhCapture Capture Lab uses your camera only when you start a webcam test.
+    NSAudioCaptureUsageDescription: PhCapture Capture Lab records system audio only when you start a system audio test.

@@ -1,0 +1,41 @@
+{
+  "name": "phcapture-capture-lab",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Phase 0 test app that checks screen, microphone, system audio and webcam capture on Windows and macOS.",
+  "main": "./out/main/index.js",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "test": "vitest run",
+    "package:win": "electron-vite build && electron-builder --win --publish never",
+    "package:mac": "electron-vite build && electron-builder --mac --publish never"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "jsdom": "^31.3.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "author": "PhCapture contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jahidmunshi99/PhCapture.git"
+  },
+  "homepage": "https://github.com/jahidmunshi99/PhCapture"
+}

@@ -1,0 +1,71 @@
+name: Capture Lab
+
+# Phase 0 test app. Runs unit tests on every change to it, and builds unsigned
+# Windows and macOS test packages that can be downloaded from the run page.
+
+on:
+  pull_request:
+    paths:
+      - 'prototypes/capture-lab/**'
+      - '.github/workflows/capture-lab.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'prototypes/capture-lab/**'
+      - '.github/workflows/capture-lab.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: prototypes/capture-lab
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototypes/capture-lab/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  package:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: package:win
+            artifact: capture-lab-windows
+          - os: macos-latest
+            script: package:mac
+            artifact: capture-lab-macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: prototypes/capture-lab/package-lock.json
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            prototypes/capture-lab/dist/*.exe
+            prototypes/capture-lab/dist/*.zip
+            prototypes/capture-lab/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
