@@ -29,9 +29,12 @@ export function applySystemSettings(settings) {
   }
 }
 
-// Only accept IPC from our own windows' main frame.
+let getMainWindow = () => null
+
+// Only accept IPC from the main window's top frame (not overlays or iframes).
 function fromTrustedSender(event) {
-  return BrowserWindow.fromWebContents(event.sender) !== null && event.senderFrame === event.sender.mainFrame
+  const main = getMainWindow()
+  return Boolean(main) && event.sender === main.webContents && event.senderFrame === event.sender.mainFrame
 }
 
 function handle(channel, handler) {
@@ -46,7 +49,8 @@ function handle(channel, handler) {
   })
 }
 
-export function registerIpc(store) {
+export function registerIpc(store, mainWindowGetter) {
+  getMainWindow = mainWindowGetter
   store.onChange((settings) => {
     applySystemSettings(settings)
     BrowserWindow.getAllWindows().forEach((win) => win.webContents.send(IPC.settingsChanged, publicSettings(settings)))

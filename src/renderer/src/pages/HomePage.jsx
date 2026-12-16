@@ -1,15 +1,20 @@
-import { AppWindow, AudioLines, Camera, Circle, Crop, Image, Mic, Monitor, Video } from 'lucide-react'
+import { AppWindow, AudioLines, Camera, Circle, Crop, FolderOpen, Image, Mic, Monitor, Video } from 'lucide-react'
 import { Badge, Button, Card, EmptyState, PageHeader } from '../components/ui.jsx'
+import { RecentList } from '../components/RecentList.jsx'
 
 const COMING_SOON = 'Arrives in a later development phase'
 
-function CaptureButton({ icon: Icon, label }) {
+function CaptureButton({ icon: Icon, label, onClick, primary, disabled }) {
   return (
     <button
       type="button"
-      disabled
-      title={COMING_SOON}
-      className="flex h-[76px] flex-col items-center justify-center gap-2 rounded-[10px] border border-subtle bg-elevated text-[13px] font-medium text-primary disabled:cursor-not-allowed disabled:opacity-60"
+      onClick={onClick}
+      disabled={disabled}
+      className={`flex h-[76px] flex-col items-center justify-center gap-2 rounded-[10px] border text-[13px] transition-colors duration-150 disabled:cursor-wait disabled:opacity-60 ${
+        primary
+          ? 'border-accent bg-accent font-semibold text-on-accent hover:bg-accent-hover'
+          : 'border-subtle bg-elevated font-medium text-primary hover:border-accent'
+      }`}
     >
       <Icon size={20} aria-hidden="true" />
       {label}
@@ -26,7 +31,7 @@ function SourceChip({ icon: Icon, children }) {
   )
 }
 
-export function HomePage({ onOpenSaveFolder }) {
+export function HomePage({ onOpenSaveFolder, capture, recent }) {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Home" subtitle="Capture. Create. Communicate." />
@@ -41,12 +46,11 @@ export function HomePage({ onOpenSaveFolder }) {
               <h2 className="m-0 text-[17px] font-semibold">Screenshot</h2>
               <p className="m-0 mt-0.5 text-[13px] text-secondary">Capture, annotate, copy or save</p>
             </div>
-            <Badge tone="neutral">Coming soon</Badge>
           </div>
           <div className="grid grid-cols-3 gap-2.5">
-            <CaptureButton icon={Monitor} label="Full screen" />
-            <CaptureButton icon={AppWindow} label="Window" />
-            <CaptureButton icon={Crop} label="Region" />
+            <CaptureButton icon={Monitor} label="Full screen" onClick={capture.fullScreen} disabled={capture.busy} />
+            <CaptureButton icon={AppWindow} label="Window" onClick={capture.windowCapture} disabled={capture.busy} />
+            <CaptureButton icon={Crop} label="Region" onClick={capture.region} disabled={capture.busy} primary />
           </div>
         </Card>
 
@@ -77,18 +81,32 @@ export function HomePage({ onOpenSaveFolder }) {
         </Card>
       </div>
 
-      <Card title="Recent" bodyClassName="">
-        <EmptyState
-          icon={Image}
-          title="No captures yet"
-          action={
-            <Button variant="secondary" onClick={onOpenSaveFolder}>
-              Open save folder
+      <Card
+        title="Recent"
+        bodyClassName=""
+        actions={
+          recent.length > 0 && (
+            <Button variant="ghost" onClick={onOpenSaveFolder}>
+              <FolderOpen size={14} aria-hidden="true" /> Open folder
             </Button>
-          }
-        >
-          Your screenshots and recordings will be listed here. Capture tools arrive in the next development phases.
-        </EmptyState>
+          )
+        }
+      >
+        {recent.length > 0 ? (
+          <RecentList items={recent.slice(0, 5)} />
+        ) : (
+          <EmptyState
+            icon={Image}
+            title="No captures yet"
+            action={
+              <Button variant="secondary" onClick={onOpenSaveFolder}>
+                Open save folder
+              </Button>
+            }
+          >
+            Screenshots you save will be listed here. Choose Full screen, Window or Region above to take one.
+          </EmptyState>
+        )}
       </Card>
     </div>
   )

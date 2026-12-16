@@ -35,14 +35,14 @@ test.afterEach(async () => {
 test('starts on Home with a locked-down renderer', async () => {
   const { app, page } = await launch()
   await expect(page).toHaveTitle('PhCapture')
-  await expect(page.getByRole('button', { name: 'Full screen' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Record', exact: true })).toBeDisabled()
 
   const exposed = await page.evaluate(() => ({
     require: typeof window.require,
     process: typeof window.process,
     api: Object.keys(window.phcapture).sort()
   }))
-  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'files', 'permissions', 'settings'] })
+  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'capture', 'files', 'permissions', 'recent', 'screenshot', 'settings'] })
 
   // The main process refuses fields the page may not set.
   const refused = await page.evaluate(() => window.phcapture.settings.update({ saveFolder: '/tmp/evil' }))

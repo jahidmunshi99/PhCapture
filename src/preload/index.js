@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { IPC } from '@shared/ipc.js'
+import { CAPTURE_IPC, IPC } from '@shared/ipc.js'
 
 function subscribe(channel, callback) {
   const listener = (_event, payload) => callback(payload)
@@ -26,5 +26,21 @@ contextBridge.exposeInMainWorld('phcapture', {
   permissions: {
     get: () => ipcRenderer.invoke(IPC.permissionsGet),
     openSettings: (kind) => ipcRenderer.invoke(IPC.permissionsOpenSettings, kind)
+  },
+  capture: {
+    listDisplays: () => ipcRenderer.invoke(CAPTURE_IPC.listDisplays),
+    listWindows: () => ipcRenderer.invoke(CAPTURE_IPC.listWindows),
+    fullScreen: (displayId) => ipcRenderer.invoke(CAPTURE_IPC.fullScreen, displayId),
+    window: (sourceId) => ipcRenderer.invoke(CAPTURE_IPC.window, sourceId),
+    region: () => ipcRenderer.invoke(CAPTURE_IPC.region),
+    getImage: (captureId) => ipcRenderer.invoke(CAPTURE_IPC.getImage, captureId)
+  },
+  screenshot: {
+    save: (request) => ipcRenderer.invoke(CAPTURE_IPC.save, request),
+    copy: (bytes) => ipcRenderer.invoke(CAPTURE_IPC.copy, bytes)
+  },
+  recent: {
+    list: () => ipcRenderer.invoke(CAPTURE_IPC.recentList),
+    showInFolder: (path) => ipcRenderer.invoke(CAPTURE_IPC.recentShow, path)
   }
 })

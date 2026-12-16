@@ -4,7 +4,10 @@ import { HomePage } from './pages/HomePage.jsx'
 import { CapturePage } from './pages/CapturePage.jsx'
 import { RecordingsPage } from './pages/RecordingsPage.jsx'
 import { SettingsPage } from './pages/SettingsPage.jsx'
+import { Editor } from './editor/Editor.jsx'
+import { Picker } from './components/Picker.jsx'
 import { useAppInfo, usePermissions, useSettings, useThemeEffect } from './lib/hooks.js'
+import { useCapture } from './lib/useCapture.js'
 
 const PAGE_IDS = ['home', 'capture', 'recordings', 'settings']
 
@@ -14,8 +17,31 @@ export default function App() {
   const { permissions } = usePermissions()
   const appInfo = useAppInfo()
   const [notice, setNotice] = useState(null)
+  const [editing, setEditing] = useState(null) // capture shown in the editor
+  const [recent, setRecent] = useState([])
 
   useThemeEffect(settings?.theme)
+
+  const refreshRecent = useCallback(async () => {
+    const result = await window.phcapture.recent.list()
+    if (result.ok) setRecent(result.data)
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    window.phcapture.recent.list().then((result) => active && result.ok && setRecent(result.data))
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const capture = useCapture({
+    onCaptured: useCallback((data) => {
+      setNotice(null)
+      setEditing(data)
+    }, []),
+    onError: useCallback((message) => setNotice(message), [])
+  })
 
   useEffect(
     () =>
@@ -40,6 +66,21 @@ export default function App() {
     if (result.ok) setSettings(result.data)
   }, [setSettings])
 
+  if (editing) {
+    return (
+      <Editor
+        key={editing.captureId}
+        capture={editing}
+        format={settings?.screenshotFormat ?? 'png'}
+        onClose={() => {
+          setEditing(null)
+          setPage('home')
+        }}
+        onSaved={refreshRecent}
+      />
+    )
+  }
+
   return (
     <div className="flex h-full">
       <Sidebar page={page} onNavigate={setPage} permissions={permissions} platform={appInfo?.platform} />
@@ -50,8 +91,8 @@ export default function App() {
               ! {notice}
             </p>
           )}
-          {page === 'home' && <HomePage onOpenSaveFolder={openSaveFolder} />}
-          {page === 'capture' && <CapturePage />}
+          {page === 'home' && <HomePage onOpenSaveFolder={openSaveFolder} capture={capture} recent={recent} />}
+          {page === 'capture' && <CapturePage capture={capture} />}
           {page === 'recordings' && <RecordingsPage saveFolder={settings?.resolvedSaveFolder} onOpenSaveFolder={openSaveFolder} />}
           {page === 'settings' && (
             <SettingsPage
@@ -66,6 +107,16 @@ export default function App() {
           )}
         </div>
       </main>
+      {capture.picker && (
+        <Picker
+          title={capture.picker.kind === 'display' ? 'Choose a display' : 'Choose a window'}
+          items={capture.picker.items}
+          loading={capture.picker.loading}
+          error={capture.picker.error}
+          onPick={capture.pick}
+          onClose={capture.closePicker}
+        />
+      )}
     </div>
   )
 }

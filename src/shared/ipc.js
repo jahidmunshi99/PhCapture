@@ -15,3 +15,19 @@ export const IPC = {
 
 export const PAGES = ['home', 'capture', 'recordings', 'settings']
 export const PERMISSION_KINDS = ['screen', 'microphone', 'camera']
+
+export const CAPTURE_IPC = {
+  listDisplays: 'capture:list-displays',
+  listWindows: 'capture:list-windows',
+  fullScreen: 'capture:full-screen',
+  window: 'capture:window',
+  region: 'capture:region',
+  getImage: 'capture:get-image',
+  save: 'screenshot:save',
+  copy: 'screenshot:copy',
+  recentList: 'recent:list',
+  recentShow: 'recent:show-in-folder',
+  overlayContext: 'overlay:get-context',
+  overlayConfirm: 'overlay:confirm',
+  overlayCancel: 'overlay:cancel'
+}

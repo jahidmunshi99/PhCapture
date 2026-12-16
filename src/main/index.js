@@ -1,10 +1,11 @@
 import { app, BrowserWindow, Menu, screen, session, shell } from 'electron'
 import { readFile } from 'node:fs/promises'
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC } from '@shared/ipc.js'
 import { createSettingsStore } from './settings-store.js'
-import { applySystemSettings, registerIpc } from './ipc.js'
+import { applySystemSettings, registerIpc, resolveSaveFolder } from './ipc.js'
+import { registerCaptureIpc } from './capture/ipc.js'
 import { buildMenuTemplate } from './menu.js'
 import { MIN_SIZE, restoreBounds } from './window-state.js'
 
@@ -29,10 +30,17 @@ async function readWindowState() {
 function saveWindowState(win) {
   try {
     const state = { ...win.getNormalBounds(), maximized: win.isMaximized() }
+    mkdirSync(app.getPath('userData'), { recursive: true })
     writeFileSync(windowStateFile(), JSON.stringify(state), 'utf8')
   } catch (error) {
     console.warn('[window] could not save window state:', error.message)
   }
+}
+
+// Loads one of the renderer pages (index or overlay) in dev or production.
+function loadPage(win, page) {
+  if (isDev) return win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${page}.html`)
+  return win.loadFile(join(import.meta.dirname, `../renderer/${page}.html`))
 }
 
 function navigate(page) {
@@ -79,8 +87,7 @@ async function createMainWindow() {
   })
   win.webContents.on('will-navigate', (event) => event.preventDefault())
 
-  if (isDev) await win.loadURL(process.env.ELECTRON_RENDERER_URL)
-  else await win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  await loadPage(win, 'index')
   return win
 }
 
@@ -105,7 +112,12 @@ if (!app.requestSingleInstanceLock()) {
     const settings = await store.load()
     applySystemSettings(settings)
     lockDownSession()
-    registerIpc(store)
+    registerIpc(store, () => mainWindow)
+    registerCaptureIpc({
+      getMainWindow: () => mainWindow,
+      getSaveFolder: () => resolveSaveFolder(store.get()),
+      loadPage
+    })
     Menu.setApplicationMenu(
       Menu.buildFromTemplate(buildMenuTemplate({ platform: process.platform, appName: app.getName(), onNavigate: navigate, isDev }))
     )
