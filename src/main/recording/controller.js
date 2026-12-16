@@ -1,0 +1,674 @@
+import { app, BrowserWindow, ipcMain, screen, session, shell, systemPreferences } from 'electron'
+import { release } from 'node:os'
+import { basename, join } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { REC_COMMANDS, REC_IPC } from '@shared/ipc.js'
+import {
+  COUNTDOWN_SECONDS,
+  RECORDING_PRESETS,
+  activeDuration,
+  recordingFileName,
+  regionToFractions,
+  systemAudioSupport,
+  validateRecordingRequest
+} from '@shared/recording.js'
+import { CaptureError, findCaptureSource } from '../capture/screenshot.js'
+import { startRegionCapture, overlayPreloadPath } from '../capture/region.js'
+import { addRecent } from '../capture/files.js'
+import { convertToMp4, findFfmpeg, probe } from './ffmpeg.js'
+import {
+  addToLibrary,
+  appendChunk,
+  closeSessionFile,
+  createSession,
+  freeSpace,
+  isSessionId,
+  listRecoverable,
+  placeInFolder,
+  readLibrary,
+  removeSession,
+  updateSessionMeta
+} from './storage.js'
+
+// Runs one recording at a time (05-RECORDING-ENGINE.md):
+//   main window  -> setup, finalizing progress and the result
+//   recorder     -> hidden window that captures and runs MediaRecorder; never throttled
+//   HUD          -> small always-on-top bar with timer, pause/resume, mute and stop
+// The recorder streams WebM chunks here; they are appended to a session file,
+// and on stop FFmpeg turns the file into MP4 in the save folder.
+
+const MIN_FREE_BYTES_TO_START = 500 * 1024 * 1024
+const MIN_FREE_BYTES_WHILE_RECORDING = 200 * 1024 * 1024
+const HIDE_DELAY_MS = 300
+const RECORDER_READY_TIMEOUT_MS = 30000
+const HUD_SIZE = { width: 340, height: 52 }
+
+const ok = (data) => ({ ok: true, data })
+const fail = (code, message) => ({ ok: false, error: { code, message } })
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage }) {
+  let current = null // the active recording, see start()
+  let state = { state: 'idle' }
+  let quitting = false
+
+  // ---------- state broadcast ----------
+
+  function publicState() {
+    if (!current) return state
+    const now = Date.now()
+    const running = current.segments.find((s) => s.end === null)
+    return {
+      ...state,
+      sessionId: current.session?.id ?? null,
+      // Closed segments only; the interface adds the running one itself so its timer ticks smoothly.
+      activeMs: activeDuration(current.segments.filter((s) => s.end !== null), now),
+      runningSince: running ? running.start : null,
+      micMuted: current.micMuted,
+      hasMicrophone: current.hasMicrophone,
+      hasSystemAudio: current.hasSystemAudio,
+      warnings: current.warnings
+    }
+  }
+
+  function setState(patch) {
+    state = { ...state, ...patch }
+    const payload = publicState()
+    for (const win of [getMainWindow(), current?.hud]) {
+      if (win && !win.isDestroyed()) win.webContents.send(REC_IPC.state, payload)
+    }
+  }
+
+  function addWarning(message) {
+    if (!current || current.warnings.includes(message)) return
+    current.warnings = [...current.warnings, message]
+    setState({})
+  }
+
+  // ---------- windows ----------
+
+  function showMain() {
+    const main = getMainWindow()
+    if (!main || main.isDestroyed()) return
+    if (main.isMinimized()) main.restore()
+    main.show()
+    main.focus()
+  }
+
+  async function openRecorderWindow() {
+    const win = new BrowserWindow({
+      width: 320,
+      height: 240,
+      show: false,
+      skipTaskbar: true,
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/recorder.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        // Hidden windows are throttled by default, which would drop frames.
+        backgroundThrottling: false,
+        // The audio mixer must run without a click in this never-shown window.
+        autoplayPolicy: 'no-user-gesture-required'
+      }
+    })
+    win.webContents.on('will-navigate', (event) => event.preventDefault())
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    // Registered before loading: the page asks for its settings as soon as it runs.
+    current.recorder = win
+    await loadPage(win, 'recorder')
+    return win
+  }
+
+  function hudPosition(target) {
+    const display = target.display ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
+    const area = display.workArea
+    const x = Math.round(area.x + (area.width - HUD_SIZE.width) / 2)
+    let y = area.y + 12
+    // Keep the HUD out of a recorded region when there is room (07-UI-UX-SPECIFICATION.md, Recording HUD).
+    if (target.regionDip) {
+      const r = target.regionDip
+      const overlaps = y < r.y + r.height && y + HUD_SIZE.height > r.y && x < r.x + r.width && x + HUD_SIZE.width > r.x
+      if (overlaps) {
+        const below = r.y + r.height + 12
+        y = below + HUD_SIZE.height <= area.y + area.height ? below : Math.max(area.y, r.y - HUD_SIZE.height - 12)
+      }
+    }
+    return { x, y }
+  }
+
+  async function openHud(target) {
+    const { x, y } = hudPosition(target)
+    const win = new BrowserWindow({
+      x,
+      y,
+      ...HUD_SIZE,
+      frame: false,
+      transparent: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      show: false,
+      backgroundColor: '#111827',
+      title: 'PhCapture recording',
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/hud.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        backgroundThrottling: false
+      }
+    })
+    win.setAlwaysOnTop(true, 'screen-saver')
+    // Ask the system to leave the HUD out of captures. Honoured on Windows 10 2004+;
+    // macOS support depends on the version (to verify on real machines).
+    win.setContentProtection(true)
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    win.webContents.on('will-navigate', (event) => event.preventDefault())
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    win.on('closed', () => {
+      // Closing the HUD by any means must not leave an invisible recording running.
+      if (current?.hud === win) {
+        current.hud = null
+        if (['countdown', 'recording', 'paused'].includes(state.state)) stop('stop')
+      }
+    })
+    current.hud = win
+    await loadPage(win, 'hud')
+    win.showInactive()
+    return win
+  }
+
+  function closeWindow(win) {
+    if (win && !win.isDestroyed()) win.destroy()
+  }
+
+  // ---------- permissions for the recorder ----------
+
+  // getDisplayMedia() in the recorder lands here; we grant exactly the chosen source.
+  session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+    const recorder = current?.recorder
+    const allowed = recorder && !recorder.isDestroyed() && request.frame && request.frame === recorder.webContents.mainFrame
+    if (!allowed || !current.grant) {
+      callback({})
+      return
+    }
+    const wantsAudio = Boolean(request.audioRequested) && current.request.systemAudio
+    callback(wantsAudio ? { video: current.grant, audio: 'loopback' } : { video: current.grant })
+  })
+
+  // ---------- start ----------
+
+  async function resolveTarget(request) {
+    if (request.source.kind === 'region') {
+      const result = await startRegionCapture({ preloadPath: overlayPreloadPath(), loadPage, mode: 'record' })
+      if (result.canceled) return null
+      const { source, display } = await findCaptureSource('display', String(result.displayId))
+      const scale = result.imageWidth / display.bounds.width
+      return {
+        grant: source,
+        display,
+        crop: regionToFractions(result.rect, result.imageWidth, result.imageHeight),
+        regionDip: {
+          x: display.bounds.x + result.rect.x / scale,
+          y: display.bounds.y + result.rect.y / scale,
+          width: result.rect.width / scale,
+          height: result.rect.height / scale
+        },
+        label: 'Region'
+      }
+    }
+    const { source, display } = await findCaptureSource(request.source.kind, request.source.id)
+    return { grant: source, display, crop: null, regionDip: null, label: source.name }
+  }
+
+  async function start(request) {
+    const check = validateRecordingRequest(request)
+    if (!check.ok) return fail('INVALID', check.error)
+    if (current) return fail('BUSY', 'A recording is already in progress.')
+
+    // The recording is written under user data first, so that drive must have room.
+    const free = await freeSpace(app.getPath('userData'))
+    if (free !== null && free < MIN_FREE_BYTES_TO_START) {
+      return fail('DISK_FULL', 'There is less than 500 MB of free disk space. Free some space before recording.')
+    }
+
+    current = {
+      request,
+      session: null,
+      recorder: null,
+      hud: null,
+      grant: null,
+      segments: [],
+      micMuted: false,
+      hasMicrophone: false,
+      hasSystemAudio: false,
+      warnings: [],
+      frame: null,
+      stopping: null,
+      readyTimer: null
+    }
+    setState({ state: 'preparing', error: null, result: null, progress: null, countdown: null })
+
+    const main = getMainWindow()
+    if (main?.isVisible()) {
+      main.hide()
+      await wait(HIDE_DELAY_MS)
+    }
+
+    try {
+      const target = await resolveTarget(request)
+      if (!target) {
+        current = null
+        setState({ state: 'idle' })
+        showMain()
+        return ok({ canceled: true })
+      }
+      current.target = target
+      current.grant = target.grant
+      current.session = await createSession({
+        source: { kind: request.source.kind, label: target.label },
+        preset: request.preset,
+        microphone: Boolean(request.microphone),
+        systemAudio: request.systemAudio
+      })
+      current.recorder = await openRecorderWindow()
+      current.readyTimer = setTimeout(() => {
+        if (state.state === 'preparing') failRecording('The recorder did not start in time. Try again.')
+      }, RECORDER_READY_TIMEOUT_MS)
+      return ok({ canceled: false, sessionId: current.session.id })
+    } catch (error) {
+      const message = error instanceof CaptureError ? error.message : `Could not start recording: ${error.message}`
+      await failRecording(message)
+      return fail(error.code ?? 'START_FAILED', message)
+    }
+  }
+
+  async function failRecording(message) {
+    const rec = current
+    if (!rec) return
+    clearTimeout(rec.readyTimer)
+    closeWindow(rec.recorder)
+    closeWindow(rec.hud)
+    if (rec.session) {
+      await closeSessionFile(rec.session)
+      // Nothing was recorded yet, so nothing is worth recovering.
+      if (rec.session.bytes === 0) await removeSession(rec.session)
+    }
+    current = null
+    setState({ state: 'error', error: message, countdown: null })
+    showMain()
+  }
+
+  // ---------- recorder events ----------
+
+  async function onRecorderReady(info) {
+    const rec = current
+    if (!rec || state.state !== 'preparing') return
+    clearTimeout(rec.readyTimer)
+    rec.hasMicrophone = Boolean(info.hasMicrophone)
+    rec.hasSystemAudio = Boolean(info.hasSystemAudio)
+    rec.frame = { width: info.width, height: info.height }
+    for (const warning of info.warnings ?? []) addWarning(warning)
+    rec.hud = await openHud(rec.target)
+    for (let n = COUNTDOWN_SECONDS; n > 0; n -= 1) {
+      if (current !== rec || rec.stopping) return
+      setState({ state: 'countdown', countdown: n })
+      await wait(1000)
+    }
+    if (current !== rec || rec.stopping) return
+    setState({ countdown: null })
+    sendToRecorder('start')
+  }
+
+  function onRecorderStatus(status) {
+    const rec = current
+    if (!rec || !status || typeof status.type !== 'string') return
+    const now = Date.now()
+    switch (status.type) {
+      case 'ready':
+        onRecorderReady(status)
+        break
+      case 'started':
+        rec.segments.push({ start: now, end: null })
+        updateSessionMeta(rec.session, { state: 'recording' }).catch(() => {})
+        setState({ state: 'recording' })
+        break
+      case 'paused': {
+        const open = rec.segments.find((s) => s.end === null)
+        if (open) open.end = now
+        setState({ state: 'paused' })
+        break
+      }
+      case 'resumed':
+        rec.segments.push({ start: now, end: null })
+        setState({ state: 'recording' })
+        break
+      case 'muted':
+        rec.micMuted = Boolean(status.muted)
+        setState({})
+        break
+      case 'warning':
+        if (typeof status.message === 'string') addWarning(status.message.slice(0, 300))
+        break
+      case 'source-ended':
+        // The window closed or the display went away: keep what was recorded.
+        addWarning('The recorded window or display is no longer available, so the recording was stopped and saved.')
+        stop('stop')
+        break
+      case 'stopped':
+        finalize(status)
+        break
+      case 'error':
+        if (state.state === 'preparing') failRecording(String(status.message ?? 'The recorder could not start.').slice(0, 400))
+        else {
+          addWarning(String(status.message ?? 'The recorder reported an error.').slice(0, 300))
+          stop('stop')
+        }
+        break
+      default:
+        break
+    }
+  }
+
+  function sendToRecorder(command, value) {
+    const recorder = current?.recorder
+    if (recorder && !recorder.isDestroyed()) recorder.webContents.send(REC_IPC.recorderCommand, { command, value })
+  }
+
+  async function onChunk(bytes) {
+    const rec = current
+    if (!rec?.session) return
+    await appendChunk(rec.session, bytes)
+    if (rec.session.writeError && !rec.stopping) {
+      addWarning(`Writing the recording failed (${rec.session.writeError.code ?? rec.session.writeError.message}). What was recorded so far is kept.`)
+      stop('stop')
+      return
+    }
+    if (rec.session.chunks % 15 === 0) {
+      const free = await freeSpace(rec.session.dir)
+      if (free !== null && free < MIN_FREE_BYTES_WHILE_RECORDING && !rec.stopping) {
+        addWarning('Disk space is almost full, so the recording was stopped and saved.')
+        stop('stop')
+      }
+    }
+  }
+
+  // ---------- stop and finalize ----------
+
+  function stop(mode) {
+    const rec = current
+    if (!rec || rec.stopping) return
+    rec.stopping = mode // 'stop' keeps the recording, 'cancel' throws it away
+    const open = rec.segments.find((s) => s.end === null)
+    if (open) open.end = Date.now()
+    if (state.state === 'countdown' || state.state === 'preparing') {
+      // Nothing recorded yet.
+      cancelEverything()
+      return
+    }
+    sendToRecorder('stop')
+    // If the recorder is gone or stuck, finalize what is on disk anyway.
+    rec.stopTimer = setTimeout(() => finalize({ type: 'stopped', timedOut: true }), 15000)
+  }
+
+  async function cancelEverything() {
+    const rec = current
+    clearTimeout(rec.readyTimer)
+    clearTimeout(rec.stopTimer)
+    closeWindow(rec.recorder)
+    closeWindow(rec.hud)
+    if (rec.session) {
+      await closeSessionFile(rec.session)
+      await removeSession(rec.session)
+    }
+    current = null
+    setState({ state: 'idle', countdown: null })
+    showMain()
+  }
+
+  async function finalize(status) {
+    const rec = current
+    if (!rec || rec.finalizing) return
+    rec.finalizing = true
+    clearTimeout(rec.stopTimer)
+    if (rec.stopping === 'cancel') return cancelEverything()
+
+    const durationMs = activeDuration(rec.segments, Date.now())
+    const hasAudio = rec.hasMicrophone || rec.hasSystemAudio
+    if (status?.width && status?.height) rec.frame = { width: status.width, height: status.height }
+    closeWindow(rec.hud)
+    rec.hud = null
+    setState({ state: 'finalizing', progress: 0 })
+    showMain()
+
+    try {
+      await closeSessionFile(rec.session)
+      closeWindow(rec.recorder)
+      rec.recorder = null
+      if (rec.session.bytes === 0) throw new Error('No video data was recorded.')
+      await updateSessionMeta(rec.session, { state: 'finalizing', durationMs })
+      const result = await produceOutput({
+        webmPath: rec.session.webmPath,
+        dir: rec.session.dir,
+        preset: rec.request.preset,
+        hasAudio,
+        durationMs,
+        frame: rec.frame,
+        startedAt: rec.session.meta.startedAt,
+        onProgress: (progress) => setState({ progress })
+      })
+      await removeSession(rec.session)
+      const warnings = rec.warnings
+      current = null
+      state = { state: 'idle' }
+      setState({ state: 'done', progress: null, result: { ...result, warnings } })
+    } catch (error) {
+      console.error('[recording] finalize failed', error)
+      // The session folder is kept so the recording can be recovered on next launch.
+      current = null
+      setState({ state: 'error', progress: null, error: `The recording could not be finished: ${error.message} It will be offered for recovery.` })
+    }
+    if (quitting) app.quit()
+  }
+
+  // Makes the final file in the save folder and records it in the library.
+  async function produceOutput({ webmPath, dir, preset, hasAudio, durationMs, frame, startedAt, onProgress }) {
+    const ffmpeg = await findFfmpeg()
+    const date = startedAt ? new Date(startedAt) : new Date()
+    let path
+    let info = { durationMs, width: frame?.width ?? null, height: frame?.height ?? null }
+    let format = 'webm'
+    let note = null
+    if (ffmpeg) {
+      const temp = join(dir, 'output.mp4')
+      info = await convertToMp4({ ffmpeg, input: webmPath, output: temp, preset, hasAudio, durationMs, onProgress })
+      path = await placeInFolder(temp, getSaveFolder(), recordingFileName('mp4', date))
+      format = 'mp4'
+    } else {
+      note = 'Saved as WebM because this build does not include FFmpeg yet, so MP4 export is unavailable.'
+      path = await placeInFolder(webmPath, getSaveFolder(), recordingFileName('webm', date))
+    }
+    const { size } = await stat(path)
+    const entry = {
+      path,
+      name: basename(path),
+      kind: 'recording',
+      format,
+      durationMs: info.durationMs ?? durationMs,
+      width: info.width,
+      height: info.height,
+      hasAudio,
+      bytes: size,
+      createdAt: new Date().toISOString(),
+      note
+    }
+    await addToLibrary(entry)
+    await addRecent(entry)
+    return entry
+  }
+
+  // ---------- recovery (REC-10) ----------
+
+  async function recover(id) {
+    if (current) throw new Error('Finish the current recording first.')
+    const found = (await listRecoverable()).find((item) => item.id === id)
+    if (!found) throw new Error('That recording is no longer available.')
+    const ffmpeg = await findFfmpeg()
+    let durationMs = null
+    let frame = null
+    let hasAudio = false
+    if (ffmpeg) {
+      const info = await probe(ffmpeg.path, join(found.dir, 'capture.webm'))
+      durationMs = info.durationMs
+      frame = { width: info.width, height: info.height }
+      hasAudio = info.hasAudio
+    }
+    setState({ state: 'finalizing', progress: 0, error: null, result: null })
+    try {
+      const result = await produceOutput({
+        webmPath: join(found.dir, 'capture.webm'),
+        dir: found.dir,
+        preset: found.preset,
+        hasAudio,
+        durationMs,
+        frame,
+        startedAt: found.startedAt,
+        onProgress: (progress) => setState({ progress })
+      })
+      await removeSession(found.dir)
+      setState({ state: 'done', progress: null, result: { ...result, recovered: true, warnings: [] } })
+      return result
+    } catch (error) {
+      setState({ state: 'error', progress: null, error: `Recovery failed: ${error.message}` })
+      throw error
+    }
+  }
+
+  // ---------- IPC ----------
+
+  const isMainSender = (event) => {
+    const main = getMainWindow()
+    return Boolean(main) && event.sender === main.webContents && event.senderFrame === event.sender.mainFrame
+  }
+  const isRecorderSender = (event) => Boolean(current?.recorder) && !current.recorder.isDestroyed() && event.sender === current.recorder.webContents
+  const isHudSender = (event) => Boolean(current?.hud) && !current.hud.isDestroyed() && event.sender === current.hud.webContents
+
+  const handle = (channel, allow, handler) => {
+    ipcMain.handle(channel, async (event, ...args) => {
+      if (!allow(event)) return fail('FORBIDDEN', 'Request from an unexpected window.')
+      try {
+        return await handler(event, ...args)
+      } catch (error) {
+        console.error(`[recording] ${channel} failed`, error)
+        return fail(error.code ?? 'INTERNAL', error.message || 'Something went wrong.')
+      }
+    })
+  }
+
+  async function knownRecording(path) {
+    const known = (await readLibrary()).some((item) => item.path === path)
+    if (!known) throw new Error('Unknown file.')
+    try {
+      await stat(path)
+    } catch {
+      throw new Error('The file was moved or deleted.')
+    }
+  }
+
+  function command(cmd) {
+    if (!REC_COMMANDS.includes(cmd)) return fail('INVALID', 'Unknown command.')
+    if (!current) return fail('IDLE', 'Nothing is being recorded.')
+    if (cmd === 'stop' || cmd === 'cancel') stop(cmd)
+    else if (cmd === 'pause' && state.state === 'recording') sendToRecorder('pause')
+    else if (cmd === 'resume' && state.state === 'paused') sendToRecorder('resume')
+    else if (cmd === 'mute' || cmd === 'unmute') sendToRecorder('mute', cmd === 'mute')
+    return ok({})
+  }
+
+  handle(REC_IPC.support, isMainSender, async () => {
+    const ffmpeg = await findFfmpeg()
+    return ok({
+      platform: process.platform,
+      systemAudio: systemAudioSupport(process.platform, release()),
+      mp4: ffmpeg ? { available: true, encoder: ffmpeg.encoder } : { available: false, encoder: null },
+      presets: Object.values(RECORDING_PRESETS)
+    })
+  })
+
+  handle(REC_IPC.askMicrophone, isMainSender, async () => {
+    if (process.platform !== 'darwin') return ok({ granted: true })
+    return ok({ granted: await systemPreferences.askForMediaAccess('microphone') })
+  })
+
+  handle(REC_IPC.start, isMainSender, (_event, request) => start(request))
+  handle(REC_IPC.getState, isMainSender, () => ok(publicState()))
+  handle(REC_IPC.command, isMainSender, (_event, cmd) => {
+    // The main window may also clear a finished result or an error.
+    if (cmd === 'dismiss') {
+      if (!current) setState({ state: 'idle', result: null, error: null })
+      return ok({})
+    }
+    return command(cmd)
+  })
+  handle(REC_IPC.hudCommand, isHudSender, (_event, cmd) => command(cmd))
+
+  handle(REC_IPC.library, isMainSender, async () => ok(await readLibrary()))
+  handle(REC_IPC.openFile, isMainSender, async (_event, path) => {
+    await knownRecording(path)
+    const message = await shell.openPath(path)
+    return message ? fail('OPEN_FAILED', message) : ok({})
+  })
+  handle(REC_IPC.showFile, isMainSender, async (_event, path) => {
+    await knownRecording(path)
+    shell.showItemInFolder(path)
+    return ok({})
+  })
+  handle(REC_IPC.recoverList, isMainSender, async () => ok(await listRecoverable(current?.session ? [current.session.id] : [])))
+  handle(REC_IPC.recover, isMainSender, async (_event, id) => {
+    if (!isSessionId(id)) return fail('INVALID', 'Unknown recording.')
+    return ok(await recover(id))
+  })
+  handle(REC_IPC.discardRecovered, isMainSender, async (_event, id) => {
+    if (!isSessionId(id) || current?.session?.id === id) return fail('INVALID', 'Unknown recording.')
+    const found = (await listRecoverable()).find((item) => item.id === id)
+    if (found) await removeSession(found.dir)
+    return ok({})
+  })
+
+  handle(REC_IPC.recorderConfig, isRecorderSender, () => {
+    const preset = RECORDING_PRESETS[current.request.preset]
+    const display = current.target.display
+    return ok({
+      crop: current.target.crop,
+      frameSize: display ? { width: Math.round(display.bounds.width * display.scaleFactor), height: Math.round(display.bounds.height * display.scaleFactor) } : null,
+      fps: preset.fps,
+      // The intermediate WebM is kept generous; the MP4 step sets the final size.
+      videoBitsPerSecond: Math.round(preset.videoKbps * 1000 * 1.5),
+      microphone: current.request.microphone ? { deviceId: current.request.microphone.deviceId } : null,
+      systemAudio: current.request.systemAudio && systemAudioSupport(process.platform, release()).available
+    })
+  })
+  handle(REC_IPC.recorderChunk, isRecorderSender, async (_event, bytes) => {
+    await onChunk(bytes)
+    return ok({})
+  })
+  handle(REC_IPC.recorderStatus, isRecorderSender, (_event, status) => {
+    onRecorderStatus(status)
+    return ok({})
+  })
+
+  return {
+    isRecording: () => Boolean(current),
+    isRecorderContents: (webContents) => Boolean(current?.recorder) && !current.recorder.isDestroyed() && current.recorder.webContents === webContents,
+    // On quit, stop and save instead of losing the recording.
+    stopForQuit() {
+      if (!current) return false
+      quitting = true
+      if (!current.stopping) stop('stop')
+      return true
+    }
+  }
+}

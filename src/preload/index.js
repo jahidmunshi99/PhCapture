@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { CAPTURE_IPC, IPC } from '@shared/ipc.js'
+import { CAPTURE_IPC, IPC, REC_IPC } from '@shared/ipc.js'
 
 function subscribe(channel, callback) {
   const listener = (_event, payload) => callback(payload)
@@ -38,6 +38,20 @@ contextBridge.exposeInMainWorld('phcapture', {
   screenshot: {
     save: (request) => ipcRenderer.invoke(CAPTURE_IPC.save, request),
     copy: (bytes) => ipcRenderer.invoke(CAPTURE_IPC.copy, bytes)
+  },
+  recording: {
+    support: () => ipcRenderer.invoke(REC_IPC.support),
+    askMicrophone: () => ipcRenderer.invoke(REC_IPC.askMicrophone),
+    start: (request) => ipcRenderer.invoke(REC_IPC.start, request),
+    command: (cmd) => ipcRenderer.invoke(REC_IPC.command, cmd),
+    getState: () => ipcRenderer.invoke(REC_IPC.getState),
+    onState: (callback) => subscribe(REC_IPC.state, callback),
+    library: () => ipcRenderer.invoke(REC_IPC.library),
+    openFile: (path) => ipcRenderer.invoke(REC_IPC.openFile, path),
+    showFile: (path) => ipcRenderer.invoke(REC_IPC.showFile, path),
+    recoverList: () => ipcRenderer.invoke(REC_IPC.recoverList),
+    recover: (id) => ipcRenderer.invoke(REC_IPC.recover, id),
+    discardRecovered: (id) => ipcRenderer.invoke(REC_IPC.discardRecovered, id)
   },
   recent: {
     list: () => ipcRenderer.invoke(CAPTURE_IPC.recentList),

@@ -15,7 +15,12 @@ export default defineConfig({
       // Sandboxed preloads cannot load other files, so each must be one standalone bundle.
       isolatedEntries: true,
       rollupOptions: {
-        input: { index: resolve('src/preload/index.js'), overlay: resolve('src/preload/overlay.js') },
+        input: {
+          index: resolve('src/preload/index.js'),
+          overlay: resolve('src/preload/overlay.js'),
+          recorder: resolve('src/preload/recorder.js'),
+          hud: resolve('src/preload/hud.js')
+        },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
     }
@@ -25,7 +30,12 @@ export default defineConfig({
     plugins: [react(), tailwindcss()],
     build: {
       rollupOptions: {
-        input: { index: resolve('src/renderer/index.html'), overlay: resolve('src/renderer/overlay.html') }
+        input: {
+          index: resolve('src/renderer/index.html'),
+          overlay: resolve('src/renderer/overlay.html'),
+          recorder: resolve('src/renderer/recorder.html'),
+          hud: resolve('src/renderer/hud.html')
+        }
       }
     }
   }

@@ -6,6 +6,7 @@ import { IPC } from '@shared/ipc.js'
 import { createSettingsStore } from './settings-store.js'
 import { applySystemSettings, registerIpc, resolveSaveFolder } from './ipc.js'
 import { registerCaptureIpc } from './capture/ipc.js'
+import { registerRecordingIpc } from './recording/controller.js'
 import { buildMenuTemplate } from './menu.js'
 import { MIN_SIZE, restoreBounds } from './window-state.js'
 
@@ -17,6 +18,7 @@ if (process.env.PHCAPTURE_USER_DATA) app.setPath('userData', process.env.PHCAPTU
 
 const windowStateFile = () => join(app.getPath('userData'), 'window-state.json')
 let mainWindow = null
+let recording = null
 
 async function readWindowState() {
   try {
@@ -91,10 +93,33 @@ async function createMainWindow() {
   return win
 }
 
+// Only two capture permissions exist, and only for our own windows:
+//   media (microphone)   main window (setup level meter) and the hidden recorder
+//   display-capture      the hidden recorder only
+// Camera access stays off until the webcam overlay (Phase 4). Everything else is denied.
+function isMicOnly(details) {
+  const types = details?.mediaTypes
+  return Array.isArray(types) && types.length > 0 && types.every((t) => t === 'audio')
+}
+
+function allowPermission(webContents, permission, details) {
+  const isMain = Boolean(mainWindow) && webContents === mainWindow.webContents
+  const isRecorder = Boolean(recording?.isRecorderContents(webContents))
+  if (permission === 'media') return (isMain || isRecorder) && isMicOnly(details)
+  if (permission === 'display-capture') return isRecorder
+  return false
+}
+
 function lockDownSession() {
-  // Capture permissions are requested deliberately in later phases; deny everything for now.
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
-  session.defaultSession.setPermissionCheckHandler(() => false)
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) =>
+    callback(allowPermission(webContents, permission, details))
+  )
+  // Checks (for example device labels in enumerateDevices) carry the media type separately.
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, _origin, details) => {
+    if (!webContents) return false
+    if (permission === 'media') return allowPermission(webContents, 'media', { mediaTypes: [details?.mediaType === 'video' ? 'video' : 'audio'] })
+    return allowPermission(webContents, permission, details)
+  })
 }
 
 // Only one PhCapture at a time; a second launch focuses the first.
@@ -118,6 +143,11 @@ if (!app.requestSingleInstanceLock()) {
       getSaveFolder: () => resolveSaveFolder(store.get()),
       loadPage
     })
+    recording = registerRecordingIpc({
+      getMainWindow: () => mainWindow,
+      getSaveFolder: () => resolveSaveFolder(store.get()),
+      loadPage
+    })
     Menu.setApplicationMenu(
       Menu.buildFromTemplate(buildMenuTemplate({ platform: process.platform, appName: app.getName(), onNavigate: navigate, isDev }))
     )
@@ -128,7 +158,12 @@ if (!app.requestSingleInstanceLock()) {
     })
   })
 
+  // Quitting while recording stops and saves the recording first, then quits.
+  app.on('before-quit', (event) => {
+    if (recording?.stopForQuit()) event.preventDefault()
+  })
+
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit()
+    if (process.platform !== 'darwin' && !recording?.isRecording()) app.quit()
   })
 }

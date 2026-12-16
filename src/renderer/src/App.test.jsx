@@ -9,11 +9,16 @@ const baseSettings = {
   screenshotFormat: 'png',
   saveFolder: null,
   launchAtLogin: false,
+  recordingPreset: 'balanced',
+  recordMicrophone: false,
+  microphoneId: 'default',
+  recordSystemAudio: false,
   resolvedSaveFolder: '/Users/test/Movies/PhCapture'
 }
 
 let settings
 let changeListener
+let recordingListener
 
 beforeEach(() => {
   settings = { ...baseSettings }
@@ -54,16 +59,46 @@ beforeEach(() => {
     recent: {
       list: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       showInFolder: vi.fn()
+    },
+    recording: {
+      support: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          platform: 'linux',
+          systemAudio: { available: false, note: 'System audio is not supported on this system yet.' },
+          mp4: { available: true, encoder: 'libx264' },
+          presets: [
+            { id: 'balanced', label: 'Balanced', detail: 'Up to 1080p, 30 FPS' },
+            { id: 'high', label: 'High quality', detail: 'Source resolution, up to 60 FPS' },
+            { id: 'small', label: 'Smaller file', detail: 'Up to 720p, 30 FPS' }
+          ]
+        }
+      }),
+      askMicrophone: vi.fn().mockResolvedValue({ ok: true, data: { granted: true } }),
+      start: vi.fn().mockResolvedValue({ ok: true, data: { canceled: false, sessionId: 's1' } }),
+      command: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      getState: vi.fn().mockResolvedValue({ ok: true, data: { state: 'idle' } }),
+      onState: vi.fn((listener) => {
+        recordingListener = listener
+        return () => {}
+      }),
+      library: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      openFile: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      showFile: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      recoverList: vi.fn().mockResolvedValue({ ok: true, data: [] }),
+      recover: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      discardRecovered: vi.fn().mockResolvedValue({ ok: true, data: {} })
     }
   }
 })
 
 describe('App shell', () => {
-  it('opens on Home with screenshot tools on and recording still marked as coming', async () => {
+  it('opens on Home with screenshot and recording tools available', async () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Full screen/ })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Record' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled()
+    expect(await screen.findByText('System audio: unavailable')).toBeInTheDocument()
     expect(await screen.findByText('No captures yet')).toBeInTheDocument()
   })
 
@@ -152,5 +187,74 @@ describe('App shell', () => {
     await screen.findByText('/Users/test/Movies/PhCapture')
     changeListener({ ...baseSettings, resolvedSaveFolder: '/Volumes/Work/Captures', saveFolder: '/Volumes/Work/Captures' })
     expect(await screen.findByText('/Volumes/Work/Captures')).toBeInTheDocument()
+  })
+
+  it('records the only display from Home with the saved choices', async () => {
+    settings = { ...baseSettings, recordMicrophone: true, microphoneId: 'mic-2', recordingPreset: 'small' }
+    render(<App />)
+    await screen.findByText('Microphone: on')
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }))
+    expect(window.phcapture.recording.start).toHaveBeenCalledWith({
+      source: { kind: 'display', id: '1' },
+      preset: 'small',
+      microphone: { deviceId: 'mic-2' },
+      systemAudio: false
+    })
+  })
+
+  it('sets up a window recording on the Capture page and explains missing system audio', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Set up…' }))
+    expect(await screen.findByText('System audio is not supported on this system yet.')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Record system audio' })).toBeDisabled()
+    await userEvent.click(screen.getByLabelText('High quality'))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ recordingPreset: 'high' })
+    await userEvent.click(screen.getByLabelText('Window'))
+    await userEvent.click(screen.getByRole('button', { name: 'Choose window…' }))
+    await userEvent.click(await screen.findByRole('button', { name: /Notes/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }))
+    expect(window.phcapture.recording.start).toHaveBeenCalledWith({
+      source: { kind: 'window', id: 'window:1' },
+      preset: 'high',
+      microphone: null,
+      systemAudio: false
+    })
+  })
+
+  it('shows saving progress and then the finished recording', async () => {
+    render(<App />)
+    await waitFor(() => expect(recordingListener).toBeTypeOf('function'))
+    recordingListener({ state: 'finalizing', progress: 0.4 })
+    expect(await screen.findByRole('progressbar', { name: 'Saving progress' })).toHaveAttribute('aria-valuenow', '40')
+    recordingListener({
+      state: 'done',
+      result: { path: '/v/Recording.mp4', name: 'Recording.mp4', format: 'mp4', durationMs: 65000, width: 1920, height: 1080, bytes: 5 * 1024 * 1024, warnings: ['The microphone was disconnected.'] }
+    })
+    expect(await screen.findByRole('dialog', { name: 'Recording saved' })).toBeInTheDocument()
+    expect(screen.getByText('1:05')).toBeInTheDocument()
+    expect(screen.getByText('1920 × 1080')).toBeInTheDocument()
+    expect(screen.getByText('5.0 MB')).toBeInTheDocument()
+    expect(screen.getByText('! The microphone was disconnected.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+    expect(window.phcapture.recording.openFile).toHaveBeenCalledWith('/v/Recording.mp4')
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(window.phcapture.recording.command).toHaveBeenCalledWith('dismiss')
+  })
+
+  it('lists recordings and offers to recover an interrupted one', async () => {
+    window.phcapture.recording.library.mockResolvedValue({
+      ok: true,
+      data: [{ path: '/v/A.mp4', name: 'A.mp4', format: 'mp4', durationMs: 3000, width: 1280, height: 720, bytes: 2048, createdAt: '2026-12-16T10:00:00Z' }]
+    })
+    window.phcapture.recording.recoverList.mockResolvedValue({
+      ok: true,
+      data: [{ id: '11111111-1111-1111-1111-111111111111', startedAt: '2026-12-16T09:00:00Z', source: { label: 'Region' }, bytes: 4096 }]
+    })
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /Recordings/ }))
+    expect(await screen.findByText('A.mp4')).toBeInTheDocument()
+    expect(screen.getByText('0:03')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Recover' }))
+    expect(window.phcapture.recording.recover).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111')
   })
 })

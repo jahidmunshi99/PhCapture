@@ -1,0 +1,12 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import { REC_IPC } from '@shared/ipc.js'
+
+// The recording HUD shows the state and sends pause/resume/mute/stop.
+contextBridge.exposeInMainWorld('phcaptureHud', {
+  command: (cmd) => ipcRenderer.invoke(REC_IPC.hudCommand, cmd),
+  onState: (callback) => {
+    const listener = (_event, payload) => callback(payload)
+    ipcRenderer.on(REC_IPC.state, listener)
+    return () => ipcRenderer.removeListener(REC_IPC.state, listener)
+  }
+})

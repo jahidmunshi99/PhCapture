@@ -8,6 +8,8 @@ import { Editor } from './editor/Editor.jsx'
 import { Picker } from './components/Picker.jsx'
 import { useAppInfo, usePermissions, useSettings, useThemeEffect } from './lib/hooks.js'
 import { useCapture } from './lib/useCapture.js'
+import { useRecording } from './lib/useRecording.js'
+import { RecordingResult } from './components/RecordingResult.jsx'
 
 const PAGE_IDS = ['home', 'capture', 'recordings', 'settings']
 
@@ -20,6 +22,7 @@ export default function App() {
   const [editing, setEditing] = useState(null) // capture shown in the editor
   const [recent, setRecent] = useState([])
 
+  const recording = useRecording()
   useThemeEffect(settings?.theme)
 
   const refreshRecent = useCallback(async () => {
@@ -66,6 +69,26 @@ export default function App() {
     if (result.ok) setSettings(result.data)
   }, [setSettings])
 
+  // Home's Record button: full screen with the saved audio and quality choices.
+  // With several displays the setup panel asks which one.
+  const quickRecord = useCallback(async () => {
+    const displays = await window.phcapture.capture.listDisplays()
+    if (!displays.ok) return setNotice(displays.error.message)
+    if (displays.data.length !== 1 || !settings) return setPage('capture')
+    const result = await recording.start({
+      source: { kind: 'display', id: String(displays.data[0].id) },
+      preset: settings.recordingPreset,
+      microphone: settings.recordMicrophone ? { deviceId: settings.microphoneId } : null,
+      systemAudio: Boolean(settings.recordSystemAudio && recording.support?.systemAudio?.available)
+    })
+    if (!result.ok) setNotice(result.error.message)
+  }, [recording, settings])
+
+  const dismissRecording = useCallback(() => {
+    window.phcapture.recording.command('dismiss')
+    refreshRecent()
+  }, [refreshRecent])
+
   if (editing) {
     return (
       <Editor
@@ -91,9 +114,30 @@ export default function App() {
               ! {notice}
             </p>
           )}
-          {page === 'home' && <HomePage onOpenSaveFolder={openSaveFolder} capture={capture} recent={recent} />}
-          {page === 'capture' && <CapturePage capture={capture} />}
-          {page === 'recordings' && <RecordingsPage saveFolder={settings?.resolvedSaveFolder} onOpenSaveFolder={openSaveFolder} />}
+          {page === 'home' && (
+            <HomePage
+              onOpenSaveFolder={openSaveFolder}
+              capture={capture}
+              recent={recent}
+              settings={settings}
+              recording={recording}
+              onQuickRecord={quickRecord}
+              onSetUpRecording={() => setPage('capture')}
+            />
+          )}
+          {page === 'capture' && (
+            <CapturePage
+              capture={capture}
+              settings={settings}
+              onUpdate={update}
+              recording={recording}
+              saveFolder={settings?.resolvedSaveFolder}
+              onError={setNotice}
+            />
+          )}
+          {page === 'recordings' && (
+            <RecordingsPage saveFolder={settings?.resolvedSaveFolder} onOpenSaveFolder={openSaveFolder} recording={recording} onError={setNotice} />
+          )}
           {page === 'settings' && (
             <SettingsPage
               settings={settings}
@@ -107,6 +151,14 @@ export default function App() {
           )}
         </div>
       </main>
+      <RecordingResult
+        state={recording.state}
+        onDismiss={dismissRecording}
+        onRecordAgain={() => {
+          dismissRecording()
+          setPage('capture')
+        }}
+      />
       {capture.picker && (
         <Picker
           title={capture.picker.kind === 'display' ? 'Choose a display' : 'Choose a window'}

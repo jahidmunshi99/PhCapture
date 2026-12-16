@@ -8,7 +8,7 @@ import { captureDisplay } from './screenshot.js'
 // and let the user drag (and adjust) a rectangle on one of them.
 
 const overlays = new Map() // webContents.id -> { win, displayId, captureId, scaleFactor }
-let pending = null // { resolve }
+let pending = null // { resolve, mode }
 
 export function isOverlaySender(webContents) {
   return overlays.has(webContents.id)
@@ -53,6 +53,10 @@ export function confirmRegion(webContents, selection) {
   const scale = width / overlay.win.getContentBounds().width
   const rect = selectionToPixels(selection, scale, width, height)
   if (!rect) return finish({ canceled: true })
+  if (pending?.mode === 'record') {
+    // Recording only needs where the region is; the frozen image is not kept.
+    return finish({ canceled: false, displayId: overlay.displayId, rect, imageWidth: width, imageHeight: height })
+  }
   const image = capture.image.crop(rect)
   const id = addCapture(image, { kind: 'region' })
   finish({ canceled: false, captureId: id })
@@ -102,6 +106,8 @@ async function openOverlay(display, captureId, { preloadPath, loadPage }) {
 }
 
 // Resolves with { canceled } or { canceled: false, captureId }.
+// With mode 'record' it resolves with { canceled: false, displayId, rect, imageWidth, imageHeight }
+// (rect in display pixels) instead of cropping a screenshot.
 export async function startRegionCapture(options) {
   if (pending) cancelRegion()
   const displays = screen.getAllDisplays()
@@ -111,7 +117,7 @@ export async function startRegionCapture(options) {
     frozen.push({ display, captureId: addCapture(image, { kind: 'frozen' }) })
   }
   const result = new Promise((resolve) => {
-    pending = { resolve }
+    pending = { resolve, mode: options.mode ?? 'screenshot' }
   })
   const cursorDisplay = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
   for (const { display, captureId } of frozen) {

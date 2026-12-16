@@ -42,3 +42,16 @@ describe('migrateSettings', () => {
     expect(migrateSettings({ version: 99, theme: 'system', future: 1 })).toEqual({ ...DEFAULT_SETTINGS, theme: 'system' })
   })
 })
+
+describe('recording settings', () => {
+  it('adds recording defaults when upgrading version 1 settings', () => {
+    const upgraded = migrateSettings({ version: 1, theme: 'light' })
+    expect(upgraded).toMatchObject({ version: 2, theme: 'light', recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
+  })
+  it('accepts valid recording choices and refuses bad ones', () => {
+    expect(validateSettingsPatch({ recordingPreset: 'small', recordMicrophone: true, microphoneId: 'abc' }).ok).toBe(true)
+    expect(validateSettingsPatch({ recordingPreset: '4k' }).ok).toBe(false)
+    expect(validateSettingsPatch({ microphoneId: '' }).ok).toBe(false)
+    expect(validateSettingsPatch({ recordSystemAudio: 'on' }).ok).toBe(false)
+  })
+})

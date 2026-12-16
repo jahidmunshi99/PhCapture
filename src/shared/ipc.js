@@ -31,3 +31,29 @@ export const CAPTURE_IPC = {
   overlayConfirm: 'overlay:confirm',
   overlayCancel: 'overlay:cancel'
 }
+
+export const REC_IPC = {
+  // Main window
+  support: 'rec:support',
+  askMicrophone: 'rec:ask-microphone',
+  start: 'rec:start',
+  command: 'rec:command',
+  getState: 'rec:get-state',
+  state: 'rec:state', // event to the main window and the HUD
+  library: 'rec:library',
+  openFile: 'rec:open-file',
+  showFile: 'rec:show-file',
+  recoverList: 'rec:recover-list',
+  recover: 'rec:recover',
+  discardRecovered: 'rec:discard-recovered',
+  // Hidden recorder window
+  recorderConfig: 'recorder:get-config',
+  recorderChunk: 'recorder:chunk',
+  recorderStatus: 'recorder:status',
+  recorderCommand: 'recorder:command', // event to the recorder
+  // Recording HUD
+  hudCommand: 'hud:command'
+}
+
+// Commands the main window or the HUD may send while recording.
+export const REC_COMMANDS = ['pause', 'resume', 'stop', 'cancel', 'mute', 'unmute']

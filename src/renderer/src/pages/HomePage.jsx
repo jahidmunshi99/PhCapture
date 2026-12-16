@@ -1,8 +1,6 @@
 import { AppWindow, AudioLines, Camera, Circle, Crop, FolderOpen, Image, Mic, Monitor, Video } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, PageHeader } from '../components/ui.jsx'
+import { Button, Card, EmptyState, PageHeader } from '../components/ui.jsx'
 import { RecentList } from '../components/RecentList.jsx'
-
-const COMING_SOON = 'Arrives in a later development phase'
 
 function CaptureButton({ icon: Icon, label, onClick, primary, disabled }) {
   return (
@@ -31,7 +29,11 @@ function SourceChip({ icon: Icon, children }) {
   )
 }
 
-export function HomePage({ onOpenSaveFolder, capture, recent }) {
+export function HomePage({ onOpenSaveFolder, capture, recent, settings, recording, onQuickRecord, onSetUpRecording }) {
+  const systemAudio = recording.support?.systemAudio
+  const micOn = Boolean(settings?.recordMicrophone)
+  const systemOn = Boolean(settings?.recordSystemAudio && systemAudio?.available)
+  const busy = !['idle', 'done', 'error'].includes(recording.state.state)
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Home" subtitle="Capture. Create. Communicate." />
@@ -63,18 +65,17 @@ export function HomePage({ onOpenSaveFolder, capture, recent }) {
               <h2 className="m-0 text-[17px] font-semibold">Screen Recording</h2>
               <p className="m-0 mt-0.5 text-[13px] text-secondary">Display, window or region with audio and webcam</p>
             </div>
-            <Badge tone="neutral">Coming soon</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
-            <SourceChip icon={Mic}>Microphone: not set up</SourceChip>
-            <SourceChip icon={AudioLines}>System audio: not set up</SourceChip>
-            <SourceChip icon={Camera}>Webcam: off</SourceChip>
+            <SourceChip icon={Mic}>Microphone: {micOn ? 'on' : 'off'}</SourceChip>
+            <SourceChip icon={AudioLines}>System audio: {systemAudio && !systemAudio.available ? 'unavailable' : systemOn ? 'on' : 'off'}</SourceChip>
+            <SourceChip icon={Camera}>Webcam: later phase</SourceChip>
           </div>
           <div className="mt-auto flex gap-2.5">
-            <Button variant="record" className="h-10 flex-1" disabled title={COMING_SOON}>
+            <Button variant="record" className="h-10 flex-1" onClick={onQuickRecord} disabled={busy} title="Record the full screen with your saved audio choices">
               <Circle size={10} fill="currentColor" aria-hidden="true" /> Record
             </Button>
-            <Button className="h-10" disabled title={COMING_SOON}>
+            <Button className="h-10" onClick={onSetUpRecording}>
               Set up…
             </Button>
           </div>

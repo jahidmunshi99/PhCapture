@@ -62,6 +62,24 @@ export async function captureWindow(sourceId) {
   return { image: source.thumbnail, name: source.name }
 }
 
+// The desktopCapturer source for a display (by display id) or a window (by source id),
+// used to grant getDisplayMedia() in the recorder.
+export async function findCaptureSource(kind, id) {
+  if (kind === 'window') {
+    const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } })
+    const source = sources.find((s) => s.id === id)
+    if (!source) throw new CaptureError('WINDOW_GONE', 'That window was closed or can no longer be recorded.')
+    return { source, display: null }
+  }
+  const displays = screen.getAllDisplays()
+  const index = displays.findIndex((d) => String(d.id) === String(id))
+  if (index === -1) throw new CaptureError('DISPLAY_GONE', 'That display is no longer connected.')
+  const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } })
+  const source = sources.find((s) => s.display_id === String(displays[index].id)) ?? (sources.length === displays.length ? sources[index] : null)
+  if (!source) throw permissionError()
+  return { source, display: displays[index] }
+}
+
 export class CaptureError extends Error {
   constructor(code, message) {
     super(message)

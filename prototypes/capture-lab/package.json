@@ -5,7 +5,7 @@
   "description": "Phase 0 test app that checks screen, microphone, system audio and webcam capture on Windows and macOS.",
   "main": "./out/main/index.js",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
