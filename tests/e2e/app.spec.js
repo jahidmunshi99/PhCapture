@@ -28,7 +28,8 @@ test.beforeEach(async () => {
 })
 
 test.afterEach(async () => {
-  await rm(userData, { recursive: true, force: true })
+  // Windows can hold Chromium files open for a moment after the app quits.
+  await rm(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {})
 })
 
 test('starts on Home with a locked-down renderer', async () => {
@@ -60,7 +61,7 @@ test('remembers the theme and window size across restarts', async () => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByText('Light', { exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(1100, 720))
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(990, 660))
   await app.close()
 
   const saved = JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))
@@ -69,6 +70,6 @@ test('remembers the theme and window size across restarts', async () => {
   ;({ app, page } = await launch())
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   const size = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getSize())
-  expect(size).toEqual([1100, 720])
+  expect(size).toEqual([990, 660])
   await app.close()
 })

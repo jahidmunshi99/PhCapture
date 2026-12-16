@@ -10,6 +10,12 @@ describe('restoreBounds', () => {
     expect(restoreBounds(null, [primary])).toEqual(DEFAULT_BOUNDS)
   })
 
+  it('shrinks the window to fit a small screen', () => {
+    const small = { x: 0, y: 0, width: 1024, height: 728 }
+    expect(restoreBounds(null, [small])).toEqual({ width: 1024, height: 728 })
+    expect(restoreBounds({ x: 0, y: 0, width: 1300, height: 900 }, [small])).toEqual({ x: 0, y: 0, width: 1024, height: 728 })
+  })
+
   it('restores a window that is still on a display', () => {
     const saved = { x: 2100, y: 100, width: 1300, height: 820 }
     expect(restoreBounds(saved, [primary, right])).toEqual(saved)
