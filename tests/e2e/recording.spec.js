@@ -53,6 +53,15 @@ function probe(file) {
   }
 }
 
+// Record hides the main window for the whole recording. On Windows the
+// renderer then never acknowledges Playwright's mouse input, so a normal
+// click() waits forever. A DOM click presses the same button without that wait.
+async function pressRecord(page) {
+  const button = page.getByRole('button', { name: 'Record', exact: true })
+  await expect(button).toBeEnabled()
+  await button.dispatchEvent('click')
+}
+
 async function hudWindow(app) {
   const existing = app.windows().find((w) => w.url().includes('hud.html'))
   return existing ?? app.waitForEvent('window', (w) => w.url().includes('hud.html'))
@@ -80,7 +89,7 @@ test('records the full screen, pauses, resumes and saves', async () => {
   await page.getByRole('button', { name: 'Set up…' }).click()
   await page.locator('label', { hasText: /^High quality$/ }).click()
   await expect(page.getByLabel('High quality')).toBeChecked()
-  await page.getByRole('button', { name: 'Record', exact: true }).click()
+  await pressRecord(page)
 
   const hud = await hudWindow(app)
   await expect(hud.getByRole('timer')).toContainText('Starting in', { timeout: 20_000 })
@@ -134,7 +143,7 @@ test('records the microphone and can mute it (Chromium fake devices)', async () 
   await page.getByRole('button', { name: 'Set up…' }).click()
   await page.getByRole('switch', { name: 'Record microphone' }).click()
   await expect(page.getByRole('meter', { name: 'Microphone level' })).toBeVisible()
-  await page.getByRole('button', { name: 'Record', exact: true }).click()
+  await pressRecord(page)
 
   const hud = await hudWindow(app)
   await expect(hud.getByRole('button', { name: 'Mute microphone' })).toBeVisible({ timeout: 20_000 })
@@ -167,7 +176,7 @@ test('records a region at the selected size', async () => {
   await page.locator('label', { hasText: /^High quality$/ }).click()
   await expect(page.getByLabel('High quality')).toBeChecked()
   const overlayPromise = app.waitForEvent('window', (w) => w.url().includes('overlay.html'))
-  await page.getByRole('button', { name: 'Record', exact: true }).click()
+  await pressRecord(page)
   const overlay = await overlayPromise
   await overlay.getByRole('application').waitFor()
   await overlay.waitForTimeout(300)
