@@ -21,7 +21,7 @@ env:
   # the build fails if the tag ever points somewhere else.
   FFMPEG_REPO: https://git.ffmpeg.org/ffmpeg.git
   FFMPEG_TAG: n9.1
-  FFMPEG_COMMIT: ''
+  FFMPEG_COMMIT: 74e4393595cf2b5857f0da925c4e0dd74ea306e5
 
 jobs:
   windows-build:

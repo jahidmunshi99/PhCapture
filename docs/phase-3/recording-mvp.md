@@ -62,7 +62,9 @@ Main window (setup, result)      HUD (always on top)          Hidden recorder wi
 
 **LGPL build:** `scripts/ffmpeg/build-ffmpeg.sh` builds a minimal LGPL FFmpeg (WebM in, MP4 out, nothing else) from the official source at a pinned release tag. `.github/workflows/ffmpeg.yml` cross-compiles the Windows build on Linux with mingw-w64, builds both macOS builds, and runs `scripts/ffmpeg/smoke-test.mjs` on Windows and macOS. The smoke test refuses a GPL or non-free build, checks the platform encoder, and converts a sample recorder file (`tests/fixtures/sample-vp9-opus.webm`) with the app's own arguments. Each build carries `BUILD-INFO.txt` (version, commit, configure options) and `LICENSE-FFmpeg.md`. electron-builder copies `vendor/ffmpeg/<platform>-<arch>` into the app's `resources/ffmpeg`.
 
-**Still to do:** download the workflow's builds into `vendor/ffmpeg/` as part of an app packaging workflow (Phase 5 installers), and pin `FFMPEG_COMMIT` after the first successful run. Until a build is bundled, packaged apps save WebM and say so.
+**Verified in CI (2026-12-17):** FFmpeg n9.1 (commit `74e43935`, now pinned). Windows uses `h264_mf` and macOS uses `h264_videotoolbox` (Apple silicon, and Intel under Rosetta). Each build passed the licence check and converted the sample to a 320 × 240 H.264 + AAC MP4.
+
+**Still to do:** download the workflow's builds into `vendor/ffmpeg/` as part of an app packaging workflow (Phase 5 installers), Until a build is bundled, packaged apps save WebM and say so.
 
 ## Tests
 
