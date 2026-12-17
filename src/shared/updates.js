@@ -38,3 +38,15 @@ export function plainReleaseNotes(notes, maxLength = 1200) {
     .trim()
   return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text
 }
+
+// A plain explanation of an update error for Settings. The raw message goes to the diagnostic log.
+export function friendlyUpdateError(error) {
+  const message = String(error?.message ?? error ?? '')
+  if (error?.code === 'ERR_CHECKSUM_MISMATCH' || /checksum mismatch/i.test(message)) {
+    return 'The downloaded update did not match its checksum, so it was not installed.'
+  }
+  if (/Cannot parse update info|YAMLException/i.test(message)) return 'The release information could not be read. Try again later.'
+  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|net::ERR_/i.test(message)) return 'Could not reach GitHub. Check your internet connection and try again.'
+  if (/\b404\b|Cannot find latest|No published versions|Unable to find latest version/i.test(message)) return 'No release is published yet.'
+  return 'The update check failed. Try again later.'
+}

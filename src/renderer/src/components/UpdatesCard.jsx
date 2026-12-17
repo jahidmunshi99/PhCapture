@@ -110,7 +110,7 @@ export function UpdatesCard({ settings, onUpdate, updates }) {
           </details>
         )}
         {s.status === 'available' && !s.inApp && (
-          <p className="m-0 text-[12px] text-muted">On macOS, download the new version and replace PhCapture in Applications. In-app updates come with signed builds.</p>
+          <p className="m-0 text-[12px] text-muted">Download the new version and install it over this one (on macOS, replace PhCapture in Applications). In-app updates on macOS come with signed builds.</p>
         )}
         {error && <p className="m-0 text-[13px] text-warning">! {error}</p>}
       </div>

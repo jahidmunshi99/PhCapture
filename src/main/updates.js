@@ -2,7 +2,7 @@ import { app, shell } from 'electron'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import electronUpdater from 'electron-updater'
-import { canInstallInApp, isCheckDue, plainReleaseNotes, releasePageUrl } from '@shared/updates.js'
+import { canInstallInApp, friendlyUpdateError as friendlyError, isCheckDue, plainReleaseNotes, releasePageUrl } from '@shared/updates.js'
 
 // Updates from the official GitHub releases (12-GITHUB-AND-RELEASES.md §9).
 // - The user can turn automatic checks off in Settings; "Check now" always works.
@@ -56,7 +56,11 @@ export function createUpdater({ getSettings, send, isBusy }) {
     autoUpdater.on('update-not-available', () => set({ status: 'up-to-date', version: null, error: null }))
     autoUpdater.on('download-progress', (progress) => set({ status: 'downloading', percent: Math.round(progress.percent ?? 0) }))
     autoUpdater.on('update-downloaded', () => set({ status: 'ready', percent: 100 }))
-    autoUpdater.on('error', (error) => set({ status: 'error', error: friendlyError(error) }))
+    autoUpdater.on('error', (error) => {
+      // Kept for the diagnostic report; the page gets a plain explanation.
+      console.warn('[updates]', String(error?.message ?? error).slice(0, 300))
+      set({ status: 'error', error: friendlyError(error) })
+    })
   }
 
   async function readLastChecked() {
@@ -122,12 +126,4 @@ export function createUpdater({ getSettings, send, isBusy }) {
   }
 
   return { getState: () => state, check, download, install, start }
-}
-
-function friendlyError(error) {
-  const message = String(error?.message ?? error ?? '')
-  if (/ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|net::ERR_/i.test(message)) return 'Could not reach GitHub. Check your internet connection and try again.'
-  if (/404|Cannot find latest|No published versions/i.test(message)) return 'No release is published yet.'
-  if (/sha512|checksum/i.test(message)) return 'The downloaded update did not match its checksum, so it was not installed.'
-  return 'The update check failed. Try again later.'
 }

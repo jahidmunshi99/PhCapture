@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canInstallInApp, isCheckDue, plainReleaseNotes, releasePageUrl } from './updates.js'
+import { canInstallInApp, friendlyUpdateError, isCheckDue, plainReleaseNotes, releasePageUrl } from './updates.js'
 
 describe('updates', () => {
   it('installs in the app on Windows only until macOS builds are signed', () => {
@@ -30,5 +30,13 @@ describe('updates', () => {
     expect(plainReleaseNotes('<script>alert(1)</script>x')).toBe('alert(1)x')
     expect(plainReleaseNotes('a'.repeat(2000)).length).toBe(1200)
     expect(plainReleaseNotes(undefined)).toBe('')
+  })
+
+  it('explains update errors plainly and only blames the checksum when it failed', () => {
+    expect(friendlyUpdateError(Object.assign(new Error('sha512 checksum mismatch, expected a, got b'), { code: 'ERR_CHECKSUM_MISMATCH' }))).toMatch(/checksum/)
+    expect(friendlyUpdateError(new Error('Cannot parse update info from latest.yml: YAMLException ... sha512: AAAA'))).toBe('The release information could not be read. Try again later.')
+    expect(friendlyUpdateError(new Error('net::ERR_INTERNET_DISCONNECTED'))).toMatch(/internet connection/)
+    expect(friendlyUpdateError(new Error('HttpError: 404 "method: GET url: https://github.com/x/releases.atom"'))).toBe('No release is published yet.')
+    expect(friendlyUpdateError('weird')).toBe('The update check failed. Try again later.')
   })
 })
