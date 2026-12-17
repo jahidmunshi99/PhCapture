@@ -156,4 +156,5 @@ Approved by the project owner on 2026-12-16 and now part of the tables in §2:
 
 | Token | Value | Reason |
 |---|---|---|
-| `record` (both themes) | `#DC2626` | Filled red buttons (Record, Stop and save) have white text. On the dark theme's `danger` `#EF4444` that is 3.8:1, below WCAG AA; `#DC2626` is 4.8:1. `danger` itself is unchanged for red text, icons and status dots. |
+| `record` (both themes) | `#DC2626` | Filled red buttons (Record, Stop and save) have white text. On `#EF4444` that is 3.8:1, below WCAG AA; `#DC2626` is 4.8:1. |
+| `danger` (dark) | `#F87171` (documented `#EF4444`) | Red text such as "Denied" in the permissions panel: `#EF4444` is 4.4:1 on surfaces, below AA for small text; `#F87171` is 6.0:1 (5.3:1 on elevated). Found by the automated check on Windows, where the camera permission was denied. |

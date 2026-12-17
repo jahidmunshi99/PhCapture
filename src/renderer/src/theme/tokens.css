@@ -17,7 +17,7 @@
   --on-accent: #0b1220;
   --success: #22c55e;
   --warning: #f59e0b;
-  --danger: #ef4444;
+  --danger: #f87171;
   /* Filled red buttons (Record, Stop) with white text: #ef4444 is only 3.8:1, this is 4.8:1. */
   --record: #dc2626;
   --focus: #7dd3fc;
