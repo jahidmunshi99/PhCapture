@@ -85,7 +85,7 @@
 
 - Builds the LGPL FFmpeg, then the **Windows NSIS installer (x64)** and **macOS DMG and ZIP (Apple silicon and Intel)** with FFmpeg inside.
 - Each packaged app is started and checked: bundled FFmpeg found with the platform encoder and GIF support, camera-effect files present, update configuration present.
-- On a `vX.Y.Z` or `vX.Y.Z-beta.N` tag that matches `package.json`, a **draft** GitHub release is created with all files and `SHA256SUMS.txt`. A maintainer adds notes and publishes it by hand.
+- On a `vX.Y.Z` or `vX.Y.Z-beta.N` tag that matches `package.json` (or Run workflow on `main` with **Create the draft release** ticked), a **draft** GitHub release is created with all files and `SHA256SUMS.txt`. A maintainer adds notes and publishes it by hand.
 - Builds are **not code-signed**: Windows shows a SmartScreen warning; macOS needs right-click › Open the first time. Signing is Phase 6.
 - Only `electron-updater` ships in `node_modules`; React and the icons are bundled by Vite. `app.asar` went from 35 MB to 3 MB.
 
@@ -118,5 +118,5 @@
 
 1. Merge the pull request into `main`.
 2. Make sure `package.json` says the version to release (now `0.5.0-beta.1`).
-3. Create and push the tag `v0.5.0-beta.1`.
+3. Either push the tag `v0.5.0-beta.1`, or (no computer needed, also from the GitHub mobile app) open **Actions › Release › Run workflow**, keep the branch on `main`, tick **Create the draft release**, and run it. With Run workflow, GitHub creates the tag when the draft is published.
 4. The Release workflow builds and checks the installers and creates a **draft** release. Add notes from `CHANGELOG.md`, then press **Publish**.

@@ -6,6 +6,9 @@ name: Release
 #
 # - Pull requests that touch packaging: build and check only, nothing published.
 # - Tag vX.Y.Z or vX.Y.Z-beta.N: also create the draft release with checksums.
+# - Run workflow (Actions tab, works from the GitHub mobile app) on main with
+#   "Create the draft release" ticked: same as a tag, for the version in
+#   package.json. GitHub creates the tag when the draft is published.
 #
 # Builds are not code-signed yet (12-GITHUB-AND-RELEASES.md §7): Windows shows
 # a SmartScreen warning and macOS needs right-click > Open the first time.
@@ -23,6 +26,11 @@ on:
       - tests/packaged/**
       - .github/workflows/release.yml
   workflow_dispatch:
+    inputs:
+      release:
+        description: Create the draft release for the version in package.json
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -96,13 +104,32 @@ jobs:
             dist/latest-mac.yml
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      startsWith(github.ref, 'refs/tags/v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main')
     needs: [windows, macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
       actions: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="v$(node -p "require('./package.json').version")"
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+               git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "::error::$tag already has a tag or a release. Bump the version in package.json first."
+              exit 1
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Installers from the build jobs
         env:
           GH_TOKEN: ${{ github.token }}
@@ -116,9 +143,13 @@ jobs:
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           prerelease=""
-          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft $prerelease \
-            --title "PhCapture ${GITHUB_REF_NAME#v}" \
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          # --target matters only when the tag does not exist yet (Run workflow):
+          # GitHub then creates the tag on this commit when the draft is published.
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --draft $prerelease \
+            --target "$GITHUB_SHA" \
+            --title "PhCapture ${TAG#v}" \
             --notes "Draft created by the release workflow. Add the release notes (see 12-GITHUB-AND-RELEASES.md §6) before publishing. These builds are not code-signed."
