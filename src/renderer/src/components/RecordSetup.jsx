@@ -39,9 +39,11 @@ export function RecordSetup({ settings, onUpdate, recording, saveFolder, onError
   const [starting, setStarting] = useState(false)
 
   const micOn = Boolean(settings?.recordMicrophone)
-  const mics = useMicrophones(micOn, settings?.microphoneId)
   const systemAudio = recording.support?.systemAudio
-  const busy = starting || recording.state.state !== 'idle' && !['done', 'error'].includes(recording.state.state)
+  const busy = starting || (recording.state.state !== 'idle' && !['done', 'error'].includes(recording.state.state))
+  // The level meter lets go of the microphone while a recording starts or runs,
+  // so the recorder never competes with it for the device.
+  const mics = useMicrophones(micOn && !busy, settings?.microphoneId)
 
   useEffect(() => {
     let active = true
@@ -65,6 +67,8 @@ export function RecordSetup({ settings, onUpdate, recording, saveFolder, onError
     const source = kind === 'display' ? { kind, id: displayId } : kind === 'window' ? { kind, id: windowSource?.id } : { kind }
     if (kind === 'window' && !windowSource) return chooseWindow()
     setStarting(true)
+    // Give the level meter a moment to release the microphone.
+    if (micOn) await new Promise((resolve) => setTimeout(resolve, 150))
     try {
       const result = await recording.start({
         source,

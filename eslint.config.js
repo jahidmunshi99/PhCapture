@@ -7,7 +7,7 @@ export default [
   { ignores: ['out/**', 'dist/**', 'node_modules/**', 'prototypes/**', 'playwright-report/**', 'test-results/**'] },
   js.configs.recommended,
   {
-    files: ['src/main/**/*.js', 'src/preload/**/*.js', '*.config.{js,mjs}'],
+    files: ['src/main/**/*.js', 'src/preload/**/*.js', 'scripts/**/*.mjs', '*.config.{js,mjs}'],
     languageOptions: { globals: globals.node }
   },
   {

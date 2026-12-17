@@ -7,6 +7,11 @@ files:
   - out/**
   - package.json
 asar: true
+# The LGPL FFmpeg for this platform, built by .github/workflows/ffmpeg.yml into
+# vendor/ffmpeg/<platform>-<arch>. Shipped as a separate program in resources/ffmpeg.
+extraResources:
+  - from: vendor/ffmpeg/${platform}-${arch}
+    to: ffmpeg
 win:
   target:
     - target: nsis
