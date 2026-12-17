@@ -39,7 +39,7 @@ case "$target" in
   win32-x64)
     platform=(
       --target-os=mingw32 --arch=x86_64 --cross-prefix=x86_64-w64-mingw32-
-      --enable-mediafoundation --enable-encoder=h264_mf
+      --enable-mediafoundation --enable-d3d11va --enable-encoder=h264_mf
       --extra-ldflags=-static --pkg-config-flags=--static
     )
     exe=ffmpeg.exe

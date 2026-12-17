@@ -20,7 +20,7 @@ env:
   # Official FFmpeg release. FFMPEG_COMMIT pins the exact source once known;
   # the build fails if the tag ever points somewhere else.
   FFMPEG_REPO: https://git.ffmpeg.org/ffmpeg.git
-  FFMPEG_TAG: n8.0.1
+  FFMPEG_TAG: n9.1
   FFMPEG_COMMIT: ''
 
 jobs:
@@ -79,10 +79,9 @@ jobs:
         if: matrix.target == 'darwin-x64'
         run: |
           file vendor/ffmpeg/darwin-x64/ffmpeg | grep -q x86_64
-          # Runs under Rosetta when the runner has it; otherwise only the architecture is checked.
-          if arch -x86_64 /usr/bin/true 2>/dev/null; then
-            arch -x86_64 node scripts/ffmpeg/smoke-test.mjs vendor/ffmpeg/darwin-x64/ffmpeg h264_videotoolbox || \
-              node scripts/ffmpeg/smoke-test.mjs vendor/ffmpeg/darwin-x64/ffmpeg h264_videotoolbox
+          # The Intel binary runs under Rosetta when the runner has it; otherwise only the architecture is checked.
+          if arch -x86_64 vendor/ffmpeg/darwin-x64/ffmpeg -hide_banner -version >/dev/null 2>&1; then
+            node scripts/ffmpeg/smoke-test.mjs vendor/ffmpeg/darwin-x64/ffmpeg h264_videotoolbox
           else
             echo "No Rosetta on this runner: Intel build checked for architecture only."
           fi

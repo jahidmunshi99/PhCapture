@@ -15,9 +15,10 @@ const fail = (message) => {
 }
 if (!ffmpeg) fail('usage: smoke-test.mjs <ffmpeg> [encoder]')
 
-const version = execFileSync(ffmpeg, ['-hide_banner', '-L'], { encoding: 'utf8' })
-if (!/GNU Lesser General Public License/.test(version) || /GNU General Public License as published/.test(version.split('Lesser')[0])) {
-  fail('the build does not report the LGPL licence')
+// `ffmpeg -L` prints the licence notice, wrapped over several lines.
+const notice = execFileSync(ffmpeg, ['-hide_banner', '-L'], { encoding: 'utf8' }).replace(/\s+/g, ' ')
+if (!/GNU Lesser General Public License/.test(notice) || /terms of the GNU General Public License/.test(notice)) {
+  fail(`the build does not report the LGPL licence: ${notice.slice(0, 300)}`)
 }
 const buildconf = execFileSync(ffmpeg, ['-hide_banner', '-buildconf'], { encoding: 'utf8' })
 if (/--enable-gpl|--enable-nonfree/.test(buildconf)) fail('GPL or non-free options are enabled')
