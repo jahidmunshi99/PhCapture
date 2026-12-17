@@ -44,6 +44,9 @@ export function useCapture({ onCaptured, onError }) {
 
   const region = useCallback(() => run(() => api().region()), [run])
 
+  // A given display, without asking (used by the global shortcut).
+  const fullScreenOf = useCallback((displayId) => run(() => api().fullScreen(displayId)), [run])
+
   const pick = useCallback(
     (item) => {
       const kind = picker?.kind
@@ -54,5 +57,5 @@ export function useCapture({ onCaptured, onError }) {
     [picker, run]
   )
 
-  return { picker, busy, fullScreen, windowCapture, region, pick, closePicker: () => setPicker(null) }
+  return { picker, busy, fullScreen, fullScreenOf, region, windowCapture, pick, closePicker: () => setPicker(null) }
 }

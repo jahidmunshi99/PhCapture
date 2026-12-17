@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App.jsx'
 
@@ -24,12 +24,18 @@ const baseSettings = {
   webcamBorder: true,
   webcamBorderColor: '#FFFFFF',
   webcamMirror: true,
+  webcamBackground: 'none',
+  customBackground: null,
+  shortcuts: { recordToggle: 'Alt+Shift+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F' },
+  checkForUpdates: true,
   resolvedSaveFolder: '/Users/test/Movies/PhCapture'
 }
 
 let settings
 let changeListener
 let recordingListener
+let shortcutListener
+let updateListener
 
 beforeEach(() => {
   settings = { ...baseSettings }
@@ -50,6 +56,40 @@ beforeEach(() => {
       resetSaveFolder: vi.fn(),
       onChange: vi.fn((listener) => {
         changeListener = listener
+        return () => {}
+      })
+    },
+    camera: {
+      chooseBackground: vi.fn().mockResolvedValue({ ok: true, data: { canceled: true } }),
+      getBackground: vi.fn().mockResolvedValue({ ok: true, data: null })
+    },
+    shortcuts: {
+      status: vi.fn().mockResolvedValue({
+        ok: true,
+        data: {
+          recordToggle: { accelerator: 'Alt+Shift+R', registered: true },
+          pauseResume: { accelerator: 'Alt+Shift+P', registered: true },
+          screenshotRegion: { accelerator: 'Alt+Shift+S', registered: false },
+          screenshotFullScreen: { accelerator: 'Alt+Shift+F', registered: true }
+        }
+      }),
+      setEditing: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      onChange: vi.fn(() => () => {}),
+      onTriggered: vi.fn((listener) => {
+        shortcutListener = listener
+        return () => {}
+      })
+    },
+    updates: {
+      getState: vi.fn().mockResolvedValue({
+        ok: true,
+        data: { status: 'idle', currentVersion: '0.5.0-beta.1', version: null, notes: '', percent: 0, error: null, inApp: false, releaseUrl: null, lastChecked: null }
+      }),
+      check: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      download: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      install: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      onState: vi.fn((listener) => {
+        updateListener = listener
         return () => {}
       })
     },
@@ -281,13 +321,92 @@ describe('App shell', () => {
     expect(await screen.findByText(/Camera access is off/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Top left' }))
     expect(window.phcapture.settings.update).toHaveBeenCalledWith({ webcamAnchor: 'top-left' })
+    await userEvent.click(screen.getByRole('button', { name: 'Ocean' }))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ webcamBackground: 'ocean' })
     await userEvent.click(screen.getByRole('button', { name: 'Record' }))
     await waitFor(() => expect(window.phcapture.recording.start).toHaveBeenCalled())
     const request = window.phcapture.recording.start.mock.calls[0][0]
     expect(request.webcam).toEqual({
       deviceId: 'default',
-      layout: { shape: 'rounded', anchor: 'top-left', x: 0.85, y: 0.8, size: 0.24, border: true, borderColor: '#FFFFFF', mirror: true }
+      layout: { shape: 'rounded', anchor: 'top-left', x: 0.85, y: 0.8, size: 0.24, border: true, borderColor: '#FFFFFF', mirror: true },
+      background: 'ocean'
     })
+  })
+
+  it('offers built-in camera backgrounds and asks for a picture of your own', async () => {
+    settings = { ...baseSettings, webcamEnabled: true }
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Set up…' }))
+    const group = await screen.findByRole('group', { name: 'Camera background' })
+    for (const name of ['None', 'Blur', 'Strong blur', 'Midnight', 'Ocean', 'Sunset', 'Forest', 'Aurora', 'City lights', 'Studio', 'Soft light']) {
+      expect(within(group).getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(within(group).getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true')
+    window.phcapture.camera.chooseBackground.mockResolvedValue({ ok: false, error: { message: 'Only PNG, JPEG and WebP pictures can be used.' } })
+    await userEvent.click(within(group).getByRole('button', { name: 'Add picture' }))
+    expect(window.phcapture.camera.chooseBackground).toHaveBeenCalled()
+    expect(await screen.findByText(/Only PNG, JPEG and WebP/)).toBeInTheDocument()
+  })
+
+  it('shows shortcuts, flags one another app owns and records a new one', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
+    const field = await screen.findByRole('button', { name: 'Shortcut for Start or stop recording' })
+    expect(field).toHaveTextContent('⌥⇧R')
+    expect(await screen.findByText('Another app is using this shortcut. Choose a different one.')).toBeInTheDocument()
+    await userEvent.click(field)
+    expect(window.phcapture.shortcuts.setEditing).toHaveBeenCalledWith(true)
+    // Shift plus a letter alone would take over typing, so it is refused.
+    await userEvent.keyboard('{Shift>}K{/Shift}')
+    expect(await screen.findByText(/cannot be used/)).toBeInTheDocument()
+    // The same keys as another action are refused too.
+    await userEvent.keyboard('{Alt>}{Shift>}S{/Shift}{/Alt}')
+    expect(await screen.findByText(/already used for “Screenshot of a region”/)).toBeInTheDocument()
+    await userEvent.keyboard('{Control>}{Alt>}R{/Alt}{/Control}')
+    await waitFor(() =>
+      expect(window.phcapture.settings.update).toHaveBeenCalledWith({
+        shortcuts: { recordToggle: 'Control+Alt+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F' }
+      })
+    )
+    expect(window.phcapture.shortcuts.setEditing).toHaveBeenCalledWith(false)
+  })
+
+  it('runs a region screenshot from the global shortcut', async () => {
+    render(<App />)
+    await screen.findByRole('heading', { name: 'Home' })
+    await waitFor(() => expect(shortcutListener).toBeTypeOf('function'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled())
+    await shortcutListener({ action: 'screenshotRegion', displayId: '1' })
+    await waitFor(() => expect(window.phcapture.capture.region).toHaveBeenCalled())
+  })
+
+  it('checks for updates and offers the new version', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
+    expect(await screen.findByRole('switch', { name: 'Check for updates automatically' })).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: /Check now/ }))
+    expect(window.phcapture.updates.check).toHaveBeenCalled()
+    act(() =>
+      updateListener({
+        status: 'available',
+        currentVersion: '0.5.0-beta.1',
+        version: '0.5.0-beta.2',
+        notes: '• Faster export',
+        percent: 0,
+        error: null,
+        inApp: true,
+        releaseUrl: 'https://github.com/jahidmunshi99/PhCapture/releases/tag/v0.5.0-beta.2',
+        lastChecked: '2026-12-17T05:00:00Z'
+      })
+    )
+    expect(screen.getByText('PhCapture 0.5.0-beta.2 is available. You have 0.5.0-beta.1.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Download update/ }))
+    expect(window.phcapture.updates.download).toHaveBeenCalled()
+    act(() => updateListener({ status: 'ready', currentVersion: '0.5.0-beta.1', version: '0.5.0-beta.2', notes: '', percent: 100, error: null, inApp: true }))
+    await userEvent.click(screen.getByRole('button', { name: /Restart and update/ }))
+    expect(window.phcapture.updates.install).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('switch', { name: 'Check for updates automatically' }))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ checkForUpdates: false })
   })
 
   it('turns drawing off for window recordings', async () => {

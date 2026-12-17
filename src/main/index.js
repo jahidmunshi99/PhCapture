@@ -9,12 +9,19 @@ import { registerCaptureIpc } from './capture/ipc.js'
 import { registerRecordingIpc } from './recording/controller.js'
 import { buildMenuTemplate } from './menu.js'
 import { MIN_SIZE, restoreBounds } from './window-state.js'
+import { handleAssetScheme, registerAssetScheme } from './asset-protocol.js'
+import { readCustomBackground } from './camera-background.js'
+import { createShortcutManager } from './shortcuts.js'
+import { createUpdater } from './updates.js'
 
 const GITHUB_URL = 'https://github.com/jahidmunshi99/PhCapture'
 const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_RENDERER_URL)
 
 // Let tests run against a throwaway profile.
 if (process.env.PHCAPTURE_USER_DATA) app.setPath('userData', process.env.PHCAPTURE_USER_DATA)
+
+// The camera background effect loads its model through this scheme; it must be declared before ready.
+registerAssetScheme()
 
 const windowStateFile = () => join(app.getPath('userData'), 'window-state.json')
 let mainWindow = null
@@ -137,7 +144,29 @@ if (!app.requestSingleInstanceLock()) {
     const settings = await store.load()
     applySystemSettings(settings)
     lockDownSession()
-    registerIpc(store, () => mainWindow)
+    handleAssetScheme(session.defaultSession)
+    const sendToMain = (channel, payload) => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload)
+    }
+    const updater = createUpdater({
+      getSettings: () => store.get(),
+      send: (state) => sendToMain(IPC.updateState, state),
+      isBusy: () => Boolean(recording?.isRecording())
+    })
+    const shortcuts = createShortcutManager({
+      getRecording: () => recording,
+      sendToInterface: async (payload) => {
+        if (!mainWindow) await createMainWindow()
+        // Screenshots open in the editor, so the window comes forward; it hides itself while capturing.
+        if (payload.action !== 'recordToggle') {
+          if (mainWindow.isMinimized()) mainWindow.restore()
+          mainWindow.show()
+          mainWindow.focus()
+        }
+        sendToMain(IPC.shortcutTriggered, payload)
+      }
+    })
+    registerIpc(store, () => mainWindow, { updater, shortcuts })
     registerCaptureIpc({
       getMainWindow: () => mainWindow,
       getSaveFolder: () => resolveSaveFolder(store.get()),
@@ -146,12 +175,24 @@ if (!app.requestSingleInstanceLock()) {
     recording = registerRecordingIpc({
       getMainWindow: () => mainWindow,
       getSaveFolder: () => resolveSaveFolder(store.get()),
-      loadPage
+      loadPage,
+      readCameraBackground: () => readCustomBackground(store.get().customBackground)
     })
+    shortcuts.apply(settings.shortcuts)
+    let appliedShortcuts = JSON.stringify(settings.shortcuts)
+    store.onChange((next) => {
+      const text = JSON.stringify(next.shortcuts)
+      if (text === appliedShortcuts) return
+      appliedShortcuts = text
+      shortcuts.apply(next.shortcuts)
+      sendToMain(IPC.shortcutsChanged, shortcuts.status())
+    })
+    app.on('will-quit', () => shortcuts.dispose())
     Menu.setApplicationMenu(
       Menu.buildFromTemplate(buildMenuTemplate({ platform: process.platform, appName: app.getName(), onNavigate: navigate, isDev }))
     )
     await createMainWindow()
+    updater.start()
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow()

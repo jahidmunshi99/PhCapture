@@ -42,7 +42,24 @@ test('starts on Home with a locked-down renderer', async () => {
     process: typeof window.process,
     api: Object.keys(window.phcapture).sort()
   }))
-  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'capture', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings'] })
+  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'camera', 'capture', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings', 'shortcuts', 'updates'] })
+
+  // The asset scheme serves the camera-effect files and nothing else.
+  const assets = await page.evaluate(async () => {
+    const status = async (url) => {
+      try {
+        return (await fetch(url)).status
+      } catch {
+        return 'blocked'
+      }
+    }
+    return {
+      model: await status('phcapture-asset://segmentation/selfie_segmenter.tflite'),
+      escape: await status('phcapture-asset://segmentation/../package.json'),
+      other: await status('phcapture-asset://settings/settings.json')
+    }
+  })
+  expect(assets).toEqual({ model: 200, escape: 404, other: 404 })
 
   // The main process refuses fields the page may not set.
   const refused = await page.evaluate(() => window.phcapture.settings.update({ saveFolder: '/tmp/evil' }))
@@ -85,7 +102,7 @@ test('remembers the theme and window size across restarts', async () => {
   await app.close()
 
   const saved = JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))
-  expect(saved).toMatchObject({ version: 3, theme: 'light' })
+  expect(saved).toMatchObject({ version: 4, theme: 'light' })
 
   ;({ app, page } = await launch())
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')

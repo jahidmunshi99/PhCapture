@@ -1,5 +1,7 @@
 import { FolderOpen, RotateCcw } from 'lucide-react'
 import { Button, Card, PageHeader, SegmentedControl, SettingsRow, Toggle } from '../components/ui.jsx'
+import { ShortcutsCard } from '../components/ShortcutsCard.jsx'
+import { UpdatesCard, useUpdates } from '../components/UpdatesCard.jsx'
 
 const THEME_OPTIONS = [
   { value: 'dark', label: 'Dark' },
@@ -13,6 +15,7 @@ const FORMAT_OPTIONS = [
 ]
 
 export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onResetFolder, onOpenSaveFolder, appInfo }) {
+  const updates = useUpdates()
   if (!settings) return <p className="text-secondary">Loading settings…</p>
   const platformName = appInfo?.platform === 'darwin' ? 'macOS' : appInfo?.platform === 'win32' ? 'Windows' : appInfo?.platform
 
@@ -59,13 +62,17 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
         </SettingsRow>
       </Card>
 
+      <ShortcutsCard shortcuts={settings.shortcuts} platform={appInfo?.platform} onUpdate={onUpdate} />
+
+      <UpdatesCard settings={settings} onUpdate={onUpdate} updates={updates} />
+
       {appInfo && (
         <Card title="About">
           <p className="m-0 text-[13px] text-secondary">
             PhCapture {appInfo.version} · {platformName} ({appInfo.arch}) · Electron {appInfo.electron}
           </p>
           <p className="m-0 mt-2 text-[13px] text-secondary">
-            Local-first: PhCapture has no account, no telemetry and no cloud upload.
+            Local-first: PhCapture has no account, no telemetry and no cloud upload. The only network request is the update check, which you can turn off above.
           </p>
         </Card>
       )}

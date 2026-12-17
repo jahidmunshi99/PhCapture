@@ -20,6 +20,23 @@ contextBridge.exposeInMainWorld('phcapture', {
     resetSaveFolder: () => ipcRenderer.invoke(IPC.resetSaveFolder),
     onChange: (callback) => subscribe(IPC.settingsChanged, callback)
   },
+  camera: {
+    chooseBackground: () => ipcRenderer.invoke(IPC.chooseCameraBackground),
+    getBackground: () => ipcRenderer.invoke(IPC.getCameraBackground)
+  },
+  shortcuts: {
+    status: () => ipcRenderer.invoke(IPC.shortcutsStatus),
+    setEditing: (editing) => ipcRenderer.invoke(IPC.shortcutsEditing, editing),
+    onChange: (callback) => subscribe(IPC.shortcutsChanged, callback),
+    onTriggered: (callback) => subscribe(IPC.shortcutTriggered, callback)
+  },
+  updates: {
+    getState: () => ipcRenderer.invoke(IPC.updateGetState),
+    check: () => ipcRenderer.invoke(IPC.updateCheck),
+    download: () => ipcRenderer.invoke(IPC.updateDownload),
+    install: () => ipcRenderer.invoke(IPC.updateInstall),
+    onState: (callback) => subscribe(IPC.updateState, callback)
+  },
   files: {
     openSaveFolder: () => ipcRenderer.invoke(IPC.openSaveFolder)
   },

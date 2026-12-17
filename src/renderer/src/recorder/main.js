@@ -1,6 +1,7 @@
 import { cropForFrame } from '@shared/recording.js'
 import { drawWebcam } from '@shared/webcam.js'
 import { drawObject } from '../editor/render.js'
+import { createCameraEffects, decodePicture, EffectsUnavailableError } from '../lib/cameraEffects.js'
 import { pickRecorderMimeType, RAW_AUDIO } from './mime.js'
 
 // Hidden recorder window. It captures the granted source and, when needed,
@@ -94,7 +95,10 @@ async function compositeTrack(sourceTrack, { crop: fractions, fps, camera }) {
     ctx.drawImage(video, frameCrop.x, frameCrop.y, frameCrop.width, frameCrop.height, 0, 0, out.width, out.height)
     drawAnnotations(ctx, video, frameCrop, out)
     if (camera && webcamVisible && camera.video.videoWidth > 0) {
-      drawWebcam(ctx, camera.video, camera.video.videoWidth, camera.video.videoHeight, camera.layout, out.width, out.height)
+      // With a background effect the processed square is drawn; until the model is ready, the plain camera.
+      const processed = camera.effects?.process(camera.video)
+      if (processed) drawWebcam(ctx, processed, processed.width, processed.height, camera.layout, out.width, out.height)
+      else drawWebcam(ctx, camera.video, camera.video.videoWidth, camera.video.videoHeight, camera.layout, out.width, out.height)
     }
   }
   draw()
@@ -122,12 +126,35 @@ async function openCamera(webcam, warnings) {
       webcamVisible = false
       status({ type: 'warning', message: 'The webcam was disconnected. The recording continues without it.' })
     })
-    return { video, layout: webcam.layout }
+    const effects = await openEffects(webcam, warnings)
+    return { video, layout: webcam.layout, effects }
   } catch (error) {
     // CAM-10: never fail silently; the recording goes on without the webcam.
     warnings.push(`The webcam could not be opened (${error?.name ?? 'error'}). Recording without it.`)
     cameraStream?.getTracks().forEach((t) => t.stop())
     cameraStream = null
+    return null
+  }
+}
+
+// Camera background (CAM-09). If the effect cannot start, the recording keeps
+// the plain camera and says so; it never fails because of the background.
+async function openEffects(webcam, warnings) {
+  const background = webcam.background ?? 'none'
+  if (background === 'none') return null
+  const notice = 'The camera background effect could not start. The webcam is recorded without it.'
+  try {
+    const picture = background === 'custom' ? await decodePicture(webcam.picture) : null
+    if (background === 'custom' && !picture) warnings.push('Your background picture could not be read. A built-in background is used instead.')
+    const effects = createCameraEffects({
+      background,
+      image: picture,
+      onError: () => status({ type: 'warning', message: notice })
+    })
+    await Promise.race([effects.ready, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000))])
+    return effects
+  } catch (error) {
+    warnings.push(error instanceof EffectsUnavailableError ? `${error.message} The webcam is recorded without it.` : notice)
     return null
   }
 }

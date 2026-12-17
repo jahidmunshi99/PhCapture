@@ -18,13 +18,14 @@ let userData
 let videosDir
 let saveDir
 
-async function launch({ fakeMedia = false } = {}) {
+async function launch({ fakeMedia = false, extraArgs = [] } = {}) {
   // Chromium's fake devices make the microphone testable on any machine. They
   // also replace the screen with a generated picture, so only the microphone
   // test uses them; the others record the real screen.
   const args = [appDir]
   if (fakeMedia) args.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
   if (process.platform === 'linux') args.push('--no-sandbox')
+  args.push(...extraArgs)
   const env = { ...process.env, PHCAPTURE_USER_DATA: userData, ELECTRON_RENDERER_URL: '' }
   if (!ffmpeg) delete env.PHCAPTURE_FFMPEG
   const app = await electron.launch({ executablePath: electronPath, args, env })
@@ -311,5 +312,42 @@ test('draws on the screen while recording and the drawing is in the video', asyn
   const red = pixelAt(join(saveDir, file), seconds, 300 * display.scale, 400 * display.scale, info.width, info.height)
   expect(red[0]).toBeGreaterThan(170)
   expect(red[0] - Math.max(red[1], red[2])).toBeGreaterThan(80)
+  await app.close()
+})
+
+test('replaces the camera background in the recording (on-device model)', async () => {
+  test.setTimeout(150_000)
+  test.skip(!ffmpeg, 'Reading frames needs FFmpeg (set PHCAPTURE_FFMPEG).')
+  const { webcamRect } = await import('../../src/shared/webcam.js')
+  // CI machines have no graphics card; the model's WebGL then needs Chromium's software renderer.
+  const { app, page } = await launch({ fakeMedia: true, extraArgs: ['--enable-unsafe-swiftshader'] })
+  test.skip((await app.evaluate(({ screen }) => screen.getAllDisplays().length)) > 1, 'Needs a single display.')
+
+  await page.getByRole('button', { name: 'Set up…' }).click()
+  await page.getByRole('switch', { name: 'Show webcam in recording' }).click()
+  await expect(page.getByRole('combobox', { name: 'Camera' })).toBeVisible()
+  await page.getByRole('button', { name: 'Top left' }).click()
+  await page.getByRole('switch', { name: 'Webcam border' }).click()
+  // Chromium's fake camera shows no person, so the whole circle becomes the background.
+  await page.getByRole('button', { name: 'Sunset' }).click()
+  await expect(page.getByRole('button', { name: 'Sunset' })).toHaveAttribute('aria-pressed', 'true')
+  await pressRecord(page)
+
+  const hud = await hudWindow(app)
+  await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 30_000 })
+  await hud.waitForTimeout(3000)
+  await hud.getByRole('button', { name: 'Stop and save' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recording saved' })).toBeVisible({ timeout: 60_000 })
+  // The effect started: no warning about it.
+  await expect(page.getByText(/background effect/)).toHaveCount(0)
+
+  const [file] = await readdir(saveDir)
+  const info = probe(join(saveDir, file))
+  const rect = webcamRect({ anchor: 'top-left', size: 0.24 }, info.width, info.height)
+  const [r, g, b] = pixelAt(join(saveDir, file), 2, rect.x + rect.size / 2, rect.y + rect.size * 0.3, info.width, info.height)
+  // Sunset is orange; the fake camera is green.
+  expect(r).toBeGreaterThan(200)
+  expect(g).toBeLessThan(200)
+  expect(b).toBeLessThan(120)
   await app.close()
 })

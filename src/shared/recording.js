@@ -1,4 +1,5 @@
 import { validateWebcamLayout } from './webcam.js'
+import { CAMERA_BACKGROUNDS } from './cameraBackground.js'
 
 // Recording presets and pure helpers shared by the main process, the recorder
 // window and the interface. Nothing here touches Electron or the file system.
@@ -35,6 +36,9 @@ export function validateRecordingRequest(request) {
   if (webcam !== null && webcam !== undefined) {
     if (typeof webcam !== 'object' || typeof webcam.deviceId !== 'string' || webcam.deviceId.length > 512 || !validateWebcamLayout(webcam.layout)) {
       return { ok: false, error: 'The webcam settings are not valid.' }
+    }
+    if (webcam.background !== undefined && !CAMERA_BACKGROUNDS.includes(webcam.background)) {
+      return { ok: false, error: 'The camera background is not valid.' }
     }
   }
   if (annotations !== undefined && typeof annotations !== 'boolean') return { ok: false, error: 'Drawing must be on or off.' }

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera } from 'lucide-react'
 import { centreFromDrag, drawWebcam, layoutFromSettings, WEBCAM_BORDER_COLORS, WEBCAM_SIZE, webcamRect } from '@shared/webcam.js'
 import { SegmentedControl, Toggle } from './ui.jsx'
+import { CameraBackgroundPicker } from './CameraBackgroundPicker.jsx'
+import { createCameraEffects, decodePicture, EffectsUnavailableError } from '../lib/cameraEffects.js'
 
 const PREVIEW = { width: 480, height: 270 }
 const CORNERS = [
@@ -63,6 +65,50 @@ export function useCamera(enabled, deviceId) {
   return { devices, video, error }
 }
 
+// The user's own background picture, as a link for the thumbnail and a decoded image for drawing.
+function useCustomPicture(name) {
+  const [picture, setPicture] = useState({ url: null, image: null })
+  useEffect(() => {
+    if (!name) return undefined
+    let active = true
+    let url = null
+    window.phcapture.camera.getBackground().then(async (result) => {
+      if (!active || !result.ok || !result.data) return
+      url = URL.createObjectURL(new Blob([result.data.bytes], { type: result.data.mime }))
+      const image = await decodePicture(result.data).catch(() => null)
+      if (active) setPicture({ url, image })
+    })
+    return () => {
+      active = false
+      if (url) URL.revokeObjectURL(url)
+      setPicture({ url: null, image: null })
+    }
+  }, [name])
+  return picture
+}
+
+// Runs the background effect for the preview, with the same code as the recorder.
+function usePreviewEffects(enabled, background, image) {
+  const [state, setState] = useState({ effects: null, error: null })
+  useEffect(() => {
+    if (!enabled || background === 'none') return undefined
+    let active = true
+    const showError = (error) =>
+      active &&
+      setState({
+        effects: null,
+        error: `${error instanceof EffectsUnavailableError ? error.message : 'The background effect could not start on this computer.'} The webcam is recorded without it.`
+      })
+    const effects = createCameraEffects({ background, image, onError: showError })
+    effects.ready.then(() => active && setState({ effects, error: null }), showError)
+    return () => {
+      active = false
+      setState({ effects: null, error: null })
+    }
+  }, [enabled, background, image])
+  return state
+}
+
 // Webcam section of the recorder setup: camera, live circular preview on a
 // stand-in screen, drag or corner presets, size, shape, border and mirror.
 export function WebcamSetup({ settings, onUpdate, busy }) {
@@ -73,9 +119,20 @@ export function WebcamSetup({ settings, onUpdate, busy }) {
   const [dragLayout, setDragLayout] = useState(null)
   const layout = dragLayout ?? layoutFromSettings(settings)
   const layoutRef = useRef(layout)
+  const background = settings.webcamBackground ?? 'none'
+  const picture = useCustomPicture(enabled ? settings.customBackground : null)
+  const preview = usePreviewEffects(enabled && Boolean(camera.video), background, background === 'custom' ? picture.image : null)
+  const effectsRef = useRef(null)
+  const [pickError, setPickError] = useState(null)
   useEffect(() => {
     layoutRef.current = layout
+    effectsRef.current = preview.effects
   })
+
+  async function chooseCustom() {
+    const result = await window.phcapture.camera.chooseBackground()
+    setPickError(result.ok ? null : result.error.message)
+  }
 
   // Live preview, drawn with the same code as the recording.
   useEffect(() => {
@@ -92,7 +149,9 @@ export function WebcamSetup({ settings, onUpdate, busy }) {
       ctx.fillRect(0, 0, PREVIEW.width, PREVIEW.height)
       const video = camera.video
       if (video && video.videoWidth > 0) {
-        drawWebcam(ctx, video, video.videoWidth, video.videoHeight, layoutRef.current, PREVIEW.width, PREVIEW.height)
+        const processed = effectsRef.current?.process(video)
+        if (processed) drawWebcam(ctx, processed, processed.width, processed.height, layoutRef.current, PREVIEW.width, PREVIEW.height)
+        else drawWebcam(ctx, video, video.videoWidth, video.videoHeight, layoutRef.current, PREVIEW.width, PREVIEW.height)
       } else {
         const { x, y, size } = webcamRect(layoutRef.current, PREVIEW.width, PREVIEW.height)
         ctx.fillStyle = '#26364D'
@@ -232,6 +291,14 @@ export function WebcamSetup({ settings, onUpdate, busy }) {
               </div>
             </div>
           </div>
+          <CameraBackgroundPicker
+            value={background}
+            picture={picture.url}
+            hasCustom={Boolean(settings.customBackground)}
+            onChange={(value) => onUpdate({ webcamBackground: value })}
+            onChooseCustom={chooseCustom}
+            error={pickError ?? preview.error}
+          />
         </div>
       )}
     </div>

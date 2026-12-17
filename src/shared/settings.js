@@ -1,9 +1,11 @@
+import { CAMERA_BACKGROUNDS, CUSTOM_BACKGROUND_FILE } from './cameraBackground.js'
+import { DEFAULT_SHORTCUTS, validateShortcuts } from './shortcuts.js'
 import { DEFAULT_WEBCAM, WEBCAM_ANCHORS, WEBCAM_BORDER_COLORS, WEBCAM_SHAPES, WEBCAM_SIZE } from './webcam.js'
 
 // Settings schema, defaults, validation and migrations.
 // Shared by the main process (which owns the file) and the renderer (for display).
 
-export const SETTINGS_VERSION = 3
+export const SETTINGS_VERSION = 4
 
 export const THEMES = ['dark', 'light', 'system']
 export const SCREENSHOT_FORMATS = ['png', 'jpeg']
@@ -32,7 +34,15 @@ export const DEFAULT_SETTINGS = Object.freeze({
   webcamSize: DEFAULT_WEBCAM.size,
   webcamBorder: DEFAULT_WEBCAM.border,
   webcamBorderColor: DEFAULT_WEBCAM.borderColor,
-  webcamMirror: DEFAULT_WEBCAM.mirror
+  webcamMirror: DEFAULT_WEBCAM.mirror,
+  // Camera background (Phase 5). customBackground is the stored picture's file
+  // name, set only by the main process after the user picks a picture.
+  webcamBackground: 'none',
+  customBackground: null,
+  // Global keyboard shortcuts (Phase 5). An empty string turns one off.
+  shortcuts: DEFAULT_SHORTCUTS,
+  // Updates (Phase 5): look for a new version on GitHub at launch, at most once a day.
+  checkForUpdates: true
 })
 
 // Fields the renderer may change directly. saveFolder is set only through the
@@ -55,7 +65,10 @@ const RENDERER_FIELDS = {
   webcamSize: (value) => Number.isFinite(value) && value >= WEBCAM_SIZE.min && value <= WEBCAM_SIZE.max,
   webcamBorder: (value) => typeof value === 'boolean',
   webcamBorderColor: (value) => WEBCAM_BORDER_COLORS.includes(value),
-  webcamMirror: (value) => typeof value === 'boolean'
+  webcamMirror: (value) => typeof value === 'boolean',
+  webcamBackground: (value) => CAMERA_BACKGROUNDS.includes(value),
+  shortcuts: (value) => validateShortcuts(value).ok,
+  checkForUpdates: (value) => typeof value === 'boolean'
 }
 
 const COPIED_FIELDS = [
@@ -73,7 +86,9 @@ const COPIED_FIELDS = [
   'webcamSize',
   'webcamBorder',
   'webcamBorderColor',
-  'webcamMirror'
+  'webcamMirror',
+  'webcamBackground',
+  'checkForUpdates'
 ]
 
 export function validateSettingsPatch(patch) {
@@ -97,7 +112,9 @@ const MIGRATIONS = {
   // Version 2 adds the recording choices; sanitize() fills their defaults.
   2: (old) => ({ ...old, version: 2 }),
   // Version 3 adds drawing and webcam choices; sanitize() fills their defaults.
-  3: (old) => ({ ...old, version: 3 })
+  3: (old) => ({ ...old, version: 3 }),
+  // Version 4 adds camera background, shortcuts and update checks.
+  4: (old) => ({ ...old, version: 4 })
 }
 
 function sanitize(settings) {
@@ -106,6 +123,17 @@ function sanitize(settings) {
   if (SCREENSHOT_FORMATS.includes(settings.screenshotFormat)) clean.screenshotFormat = settings.screenshotFormat
   if (typeof settings.saveFolder === 'string' && settings.saveFolder.length > 0) clean.saveFolder = settings.saveFolder
   if (typeof settings.launchAtLogin === 'boolean') clean.launchAtLogin = settings.launchAtLogin
+  if (typeof settings.customBackground === 'string' && CUSTOM_BACKGROUND_FILE.test(settings.customBackground)) {
+    clean.customBackground = settings.customBackground
+  }
+  // Shortcuts are kept one by one, so one broken entry does not lose the others.
+  if (settings.shortcuts && typeof settings.shortcuts === 'object') {
+    const merged = { ...DEFAULT_SHORTCUTS }
+    for (const id of Object.keys(DEFAULT_SHORTCUTS)) {
+      if (typeof settings.shortcuts[id] === 'string') merged[id] = settings.shortcuts[id]
+    }
+    clean.shortcuts = validateShortcuts(merged).ok ? merged : { ...DEFAULT_SHORTCUTS }
+  }
   for (const key of COPIED_FIELDS) {
     if (RENDERER_FIELDS[key](settings[key])) clean[key] = settings[key]
   }

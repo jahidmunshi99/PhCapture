@@ -48,7 +48,7 @@ const ok = (data) => ({ ok: true, data })
 const fail = (code, message) => ({ ok: false, error: { code, message } })
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage }) {
+export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, readCameraBackground }) {
   let current = null // the active recording, see start()
   let state = { state: 'idle' }
   let quitting = false
@@ -735,7 +735,11 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     return ok({})
   })
 
-  handle(REC_IPC.recorderConfig, isRecorderSender, () => {
+  handle(REC_IPC.recorderConfig, isRecorderSender, async () => {
+    const webcam = current.request.webcam
+    const background = webcam?.background ?? 'none'
+    // The user's own picture is read here and sent as bytes; the recorder has no file access.
+    const picture = webcam && background === 'custom' ? await readCameraBackground() : null
     const preset = RECORDING_PRESETS[current.request.preset]
     const display = current.target.display
     return ok({
@@ -745,7 +749,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
       // The intermediate WebM is kept generous; the MP4 step sets the final size.
       videoBitsPerSecond: Math.round(preset.videoKbps * 1000 * 1.5),
       microphone: current.request.microphone ? { deviceId: current.request.microphone.deviceId } : null,
-      webcam: current.request.webcam ? { deviceId: current.request.webcam.deviceId, layout: current.request.webcam.layout } : null,
+      webcam: webcam ? { deviceId: webcam.deviceId, layout: webcam.layout, background, picture } : null,
       annotations: current.canAnnotate,
       systemAudio: current.request.systemAudio && systemAudioSupport(process.platform, release()).available
     })
@@ -791,6 +795,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
 
   return {
     isRecording: () => Boolean(current),
+    isPaused: () => state.state === 'paused',
+    command,
     isRecorderContents: (webContents) => Boolean(current?.recorder) && !current.recorder.isDestroyed() && current.recorder.webContents === webContents,
     // On quit, stop and save instead of losing the recording.
     stopForQuit() {

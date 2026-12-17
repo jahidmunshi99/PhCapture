@@ -80,6 +80,22 @@ export default function App() {
     if (!result.ok) setNotice(result.error.message)
   }, [recording, settings])
 
+  // Global shortcuts that start something (REC-12). Stop and pause while
+  // recording are handled by the main process directly.
+  useEffect(
+    () =>
+      window.phcapture.shortcuts.onTriggered(async ({ action, displayId }) => {
+        if (editing || !settings || capture.busy) return
+        if (action === 'screenshotRegion') capture.region()
+        else if (action === 'screenshotFullScreen') capture.fullScreenOf(Number(displayId))
+        else if (action === 'recordToggle' && recording.state.state === 'idle') {
+          const result = await recording.start(recordingRequest(settings, { kind: 'display', id: displayId }, recording.support))
+          if (!result.ok) setNotice(result.error.message)
+        }
+      }),
+    [editing, settings, capture, recording]
+  )
+
   const dismissRecording = useCallback(() => {
     window.phcapture.recording.command('dismiss')
     refreshRecent()

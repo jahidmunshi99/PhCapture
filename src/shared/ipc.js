@@ -10,7 +10,21 @@ export const IPC = {
   openSaveFolder: 'files:open-save-folder',
   permissionsGet: 'permissions:get',
   permissionsOpenSettings: 'permissions:open-settings',
-  navigate: 'app:navigate'
+  navigate: 'app:navigate',
+  // Camera background picture (Phase 5)
+  chooseCameraBackground: 'camera:choose-background',
+  getCameraBackground: 'camera:get-background',
+  // Global shortcuts (Phase 5)
+  shortcutsStatus: 'shortcuts:status',
+  shortcutsChanged: 'shortcuts:changed', // event to the main window
+  shortcutsEditing: 'shortcuts:editing', // pauses shortcuts while one is being changed
+  shortcutTriggered: 'shortcuts:triggered', // event to the main window
+  // Updates (Phase 5)
+  updateGetState: 'update:get-state',
+  updateCheck: 'update:check',
+  updateDownload: 'update:download',
+  updateInstall: 'update:install',
+  updateState: 'update:state' // event to the main window
 }
 
 export const PAGES = ['home', 'capture', 'recordings', 'settings']

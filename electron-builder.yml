@@ -12,6 +12,25 @@ asar: true
 extraResources:
   - from: vendor/ffmpeg/${platform}-${arch}
     to: ffmpeg
+  # Camera background effect: the on-device segmentation runtime and model
+  # (Apache-2.0, see assets/segmentation/README.md), served by src/main/asset-protocol.js.
+  - from: node_modules/@mediapipe/tasks-vision/wasm
+    to: segmentation
+    filter:
+      - vision_wasm_internal.js
+      - vision_wasm_internal.wasm
+  - from: assets/segmentation
+    to: segmentation
+    filter:
+      - selfie_segmenter.tflite
+# Updates come from the official GitHub releases. electron-builder writes
+# latest.yml / latest-mac.yml next to the installers; the release workflow
+# uploads them with the installers.
+publish:
+  - provider: github
+    owner: jahidmunshi99
+    repo: PhCapture
+    releaseType: draft
 win:
   target:
     - target: nsis
