@@ -1,0 +1,124 @@
+name: Release
+
+# Builds the Windows and macOS installers with the LGPL FFmpeg inside, checks
+# the packaged apps, and (for a version tag) uploads everything to a draft
+# GitHub release. A maintainer reviews the draft and publishes it by hand.
+#
+# - Pull requests that touch packaging: build and check only, nothing published.
+# - Tag vX.Y.Z or vX.Y.Z-beta.N: also create the draft release with checksums.
+#
+# Builds are not code-signed yet (12-GITHUB-AND-RELEASES.md §7): Windows shows
+# a SmartScreen warning and macOS needs right-click > Open the first time.
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - electron-builder.yml
+      - build/**
+      - package.json
+      - src/main/asset-protocol.js
+      - src/main/updates.js
+      - tests/packaged/**
+      - .github/workflows/release.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ffmpeg:
+    uses: ./.github/workflows/ffmpeg.yml
+
+  windows:
+    needs: ffmpeg
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm ci
+      - name: Bundled FFmpeg (built by the ffmpeg job)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.run_id }} --name ffmpeg-win32-x64 --dir vendor/ffmpeg/win32-x64
+      - name: Build the installer
+        run: npm run package:win
+      - name: Check the packaged app
+        run: node tests/packaged/smoke.mjs dist/win-unpacked/PhCapture.exe h264_mf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-windows
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+
+  macos:
+    needs: ffmpeg
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Bundled FFmpeg (built by the ffmpeg job)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ github.run_id }} --name ffmpeg-darwin-arm64 --dir vendor/ffmpeg/darwin-arm64
+          gh run download ${{ github.run_id }} --name ffmpeg-darwin-x64 --dir vendor/ffmpeg/darwin-x64
+          # Artifacts do not keep the executable bit.
+          chmod +x vendor/ffmpeg/darwin-*/ffmpeg
+      - name: Build the installers (Apple silicon and Intel)
+        run: npm run package:mac
+      - name: Check the packaged app (Apple silicon)
+        run: node tests/packaged/smoke.mjs dist/mac-arm64/PhCapture.app/Contents/MacOS/PhCapture h264_videotoolbox
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-macos
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.blockmap
+            dist/latest-mac.yml
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Installers from the build jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download ${{ github.run_id }} --repo "$GITHUB_REPOSITORY" --pattern 'installer-*' --dir downloaded
+          mkdir release
+          find downloaded -type f -exec mv {} release/ \;
+      - name: Checksums
+        working-directory: release
+        run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft $prerelease \
+            --title "PhCapture ${GITHUB_REF_NAME#v}" \
+            --notes "Draft created by the release workflow. Add the release notes (see 12-GITHUB-AND-RELEASES.md §6) before publishing. These builds are not code-signed."

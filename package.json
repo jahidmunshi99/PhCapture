@@ -1,7 +1,7 @@
 {
   "name": "phcapture",
   "productName": "PhCapture",
-  "version": "0.1.0",
+  "version": "0.5.0-beta.1",
   "private": true,
   "description": "Open-source screen capture and recording app for Windows and macOS.",
   "author": "PhCapture contributors",
@@ -43,14 +43,14 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "electron-updater": "^6.8.11",
-    "lucide-react": "^1.93.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "electron-updater": "^6.8.11"
   }
 }

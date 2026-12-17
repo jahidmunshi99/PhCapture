@@ -31,6 +31,7 @@ publish:
     owner: jahidmunshi99
     repo: PhCapture
     releaseType: draft
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 win:
   target:
     - target: nsis
@@ -41,6 +42,9 @@ nsis:
 mac:
   target:
     - target: dmg
+      arch: [arm64, x64]
+    # The ZIP is what the update feed (latest-mac.yml) points to.
+    - target: zip
       arch: [arm64, x64]
   category: public.app-category.productivity
   hardenedRuntime: true

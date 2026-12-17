@@ -9,8 +9,11 @@ on:
     paths:
       - scripts/ffmpeg/**
       - src/shared/recording.js
+      - src/shared/exportPresets.js
       - .github/workflows/ffmpeg.yml
   workflow_dispatch:
+  # The release workflow builds the same FFmpeg to put inside the installers.
+  workflow_call:
 
 permissions:
   contents: read

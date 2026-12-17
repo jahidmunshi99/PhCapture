@@ -13,7 +13,7 @@ import { buildExportArgs } from '@shared/exportPresets.js'
 // A system FFmpeg is never picked up silently, because its licence is unknown.
 
 const exe = process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg'
-let cached // { path, encoder } | null
+let cached // Promise of { path, encoder, gif } | null
 
 async function isExecutable(path) {
   try {
@@ -59,10 +59,14 @@ function run(path, args, { onStderr, timeoutMs = 0 } = {}) {
   })
 }
 
-// Returns { path, encoder } or null when no usable FFmpeg is present.
-export async function findFfmpeg() {
-  if (cached !== undefined) return cached
-  cached = null
+// Returns { path, encoder, gif } or null when no usable FFmpeg is present.
+// The lookup runs once; callers that arrive while it runs wait for the same answer.
+export function findFfmpeg() {
+  cached ??= lookUp()
+  return cached
+}
+
+async function lookUp() {
   for (const path of candidates()) {
     if (!(await isExecutable(path))) continue
     try {
@@ -70,15 +74,12 @@ export async function findFfmpeg() {
       if (code !== 0) continue
       const encoders = parseEncoders(stdout)
       const encoder = pickH264Encoder(process.platform, encoders)
-      if (encoder && encoders.includes('aac')) {
-        cached = { path, encoder, gif: encoders.includes('gif') }
-        break
-      }
+      if (encoder && encoders.includes('aac')) return { path, encoder, gif: encoders.includes('gif') }
     } catch (error) {
       console.warn('[ffmpeg] could not run', path, error.message)
     }
   }
-  return cached
+  return null
 }
 
 export async function probe(ffmpegPath, file) {
