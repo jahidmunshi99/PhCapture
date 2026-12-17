@@ -61,6 +61,11 @@ export const REC_IPC = {
   recoverList: 'rec:recover-list',
   recover: 'rec:recover',
   discardRecovered: 'rec:discard-recovered',
+  rename: 'rec:rename',
+  trash: 'rec:trash',
+  forget: 'rec:forget',
+  exportFile: 'rec:export',
+  exportProgress: 'rec:export-progress', // event to the main window
   // Hidden recorder window
   recorderConfig: 'recorder:get-config',
   recorderChunk: 'recorder:chunk',

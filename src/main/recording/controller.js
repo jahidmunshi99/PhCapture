@@ -17,6 +17,7 @@ import { CaptureError, findCaptureSource } from '../capture/screenshot.js'
 import { startRegionCapture, overlayPreloadPath } from '../capture/region.js'
 import { addRecent } from '../capture/files.js'
 import { convertToMp4, findFfmpeg, probe } from './ffmpeg.js'
+import { createLibrary } from './library.js'
 import {
   addToLibrary,
   appendChunk,
@@ -686,6 +687,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       platform: process.platform,
       systemAudio: systemAudioSupport(process.platform, release()),
       mp4: ffmpeg ? { available: true, encoder: ffmpeg.encoder } : { available: false, encoder: null },
+      gif: Boolean(ffmpeg?.gif),
       presets: Object.values(RECORDING_PRESETS)
     })
   })
@@ -712,7 +714,19 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
   })
   handle(REC_IPC.hudCommand, isHudSender, (_event, cmd) => command(cmd))
 
-  handle(REC_IPC.library, isMainSender, async () => ok(await readLibrary()))
+  const library = createLibrary({
+    isBusy: () => Boolean(current),
+    onExportProgress: (payload) => {
+      const main = getMainWindow()
+      if (main && !main.isDestroyed()) main.webContents.send(REC_IPC.exportProgress, payload)
+    }
+  })
+  const text = (value) => (typeof value === 'string' ? value : '')
+  handle(REC_IPC.library, isMainSender, async () => ok(await library.list()))
+  handle(REC_IPC.rename, isMainSender, async (_event, path, name) => ok(await library.rename(text(path), name)))
+  handle(REC_IPC.trash, isMainSender, async (_event, path) => ok(await library.trash(text(path))))
+  handle(REC_IPC.forget, isMainSender, async (_event, path) => ok(await library.forget(text(path))))
+  handle(REC_IPC.exportFile, isMainSender, async (_event, path, presetId) => ok(await library.exportRecording(text(path), text(presetId))))
   handle(REC_IPC.openFile, isMainSender, async (_event, path) => {
     await knownRecording(path)
     const message = await shell.openPath(path)

@@ -69,7 +69,12 @@ contextBridge.exposeInMainWorld('phcapture', {
     showFile: (path) => ipcRenderer.invoke(REC_IPC.showFile, path),
     recoverList: () => ipcRenderer.invoke(REC_IPC.recoverList),
     recover: (id) => ipcRenderer.invoke(REC_IPC.recover, id),
-    discardRecovered: (id) => ipcRenderer.invoke(REC_IPC.discardRecovered, id)
+    discardRecovered: (id) => ipcRenderer.invoke(REC_IPC.discardRecovered, id),
+    rename: (path, name) => ipcRenderer.invoke(REC_IPC.rename, path, name),
+    trash: (path) => ipcRenderer.invoke(REC_IPC.trash, path),
+    forget: (path) => ipcRenderer.invoke(REC_IPC.forget, path),
+    exportFile: (path, presetId) => ipcRenderer.invoke(REC_IPC.exportFile, path, presetId),
+    onExportProgress: (callback) => subscribe(REC_IPC.exportProgress, callback)
   },
   recent: {
     list: () => ipcRenderer.invoke(CAPTURE_IPC.recentList),

@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { buildMp4Args, parseEncoders, parseProbe, pickH264Encoder } from '../../src/shared/recording.js'
+import { buildExportArgs, findExportPreset } from '../../src/shared/exportPresets.js'
 
 const [ffmpeg, expected] = process.argv.slice(2)
 const fail = (message) => {
@@ -42,6 +43,21 @@ try {
   if (probe.width !== 320 || probe.height !== 240) fail(`unexpected size ${probe.width}x${probe.height}`)
   if (probe.durationMs < 1800 || probe.durationMs > 2300) fail(`unexpected duration ${probe.durationMs} ms`)
   console.log('OK: LGPL build converts the recorder format to MP4')
+
+  // Export presets: 480p MP4, animated GIF and audio only, from the MP4 above.
+  if (!encoders.includes('gif')) fail('the GIF encoder is missing')
+  for (const id of ['mp4-480', 'gif', 'm4a']) {
+    const preset = findExportPreset(id)
+    const exported = join(dir, `export.${preset.ext}`)
+    const exportRun = spawnSync(ffmpeg, buildExportArgs({ input: output, output: exported, preset, encoder, hasAudio: true }), { encoding: 'utf8' })
+    if (exportRun.status !== 0) fail(`${id} export failed:\n${exportRun.stderr.slice(-3000)}`)
+    const info = parseProbe(spawnSync(ffmpeg, ['-hide_banner', '-i', exported], { encoding: 'utf8' }).stderr)
+    console.log(JSON.stringify({ id, ...info }))
+    if (id === 'gif' && info.videoCodec !== 'gif') fail('the GIF export is not a GIF')
+    if (id === 'm4a' && (info.width || !info.hasAudio)) fail('the audio export is not audio only')
+    if (id === 'mp4-480' && info.videoCodec !== 'h264') fail('the 480p export is not H.264')
+  }
+  console.log('OK: export presets work')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }

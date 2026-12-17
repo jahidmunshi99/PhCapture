@@ -118,6 +118,7 @@ beforeEach(() => {
           platform: 'linux',
           systemAudio: { available: false, note: 'System audio is not supported on this system yet.' },
           mp4: { available: true, encoder: 'libx264' },
+          gif: true,
           presets: [
             { id: 'balanced', label: 'Balanced', detail: 'Up to 1080p, 30 FPS' },
             { id: 'high', label: 'High quality', detail: 'Source resolution, up to 60 FPS' },
@@ -139,7 +140,12 @@ beforeEach(() => {
       showFile: vi.fn().mockResolvedValue({ ok: true, data: {} }),
       recoverList: vi.fn().mockResolvedValue({ ok: true, data: [] }),
       recover: vi.fn().mockResolvedValue({ ok: true, data: {} }),
-      discardRecovered: vi.fn().mockResolvedValue({ ok: true, data: {} })
+      discardRecovered: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      rename: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      trash: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      forget: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      exportFile: vi.fn().mockResolvedValue({ ok: true, data: { name: 'A (720p).mp4' } }),
+      onExportProgress: vi.fn(() => () => {})
     }
   }
 })
@@ -312,6 +318,49 @@ describe('App shell', () => {
     expect(screen.getByText('0:03')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Recover' }))
     expect(window.phcapture.recording.recover).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111')
+  })
+
+  it('searches, renames, exports and bins recordings', async () => {
+    window.phcapture.recording.library.mockResolvedValue({
+      ok: true,
+      data: [
+        { path: '/v/Team demo.mp4', name: 'Team demo.mp4', format: 'mp4', kind: 'recording', durationMs: 90_000, width: 1920, height: 1080, hasAudio: true, bytes: 9e6, createdAt: '2026-12-16T10:00:00Z' },
+        { path: '/v/Bug.mp4', name: 'Bug.mp4', format: 'mp4', kind: 'recording', durationMs: 20_000, width: 1280, height: 720, hasAudio: false, bytes: 2e6, createdAt: '2026-12-16T11:00:00Z' },
+        { path: '/v/Gone.mp4', name: 'Gone.mp4', format: 'mp4', kind: 'recording', durationMs: 1000, bytes: 1, createdAt: '2026-12-16T12:00:00Z', missing: true }
+      ]
+    })
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /Recordings/ }))
+    expect(await screen.findByText('Team demo.mp4')).toBeInTheDocument()
+    expect(screen.getByText('Missing')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove from list' }))
+    expect(window.phcapture.recording.forget).toHaveBeenCalledWith('/v/Gone.mp4')
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search recordings' }), 'team')
+    expect(screen.queryByText('Bug.mp4')).not.toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search recordings' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rename Team demo.mp4' }))
+    const field = screen.getByRole('textbox', { name: 'New name' })
+    expect(field).toHaveValue('Team demo')
+    await userEvent.clear(field)
+    await userEvent.type(field, 'Sprint review{Enter}')
+    expect(window.phcapture.recording.rename).toHaveBeenCalledWith('/v/Team demo.mp4', 'Sprint review')
+
+    // A 90-second clip is too long for a GIF; a silent one has no audio to export.
+    await userEvent.click(screen.getByRole('button', { name: 'Export Team demo.mp4' }))
+    const dialog = screen.getByRole('dialog', { name: 'Export Team demo.mp4' })
+    expect(within(dialog).getByRole('button', { name: /Animated GIF/ })).toBeDisabled()
+    expect(within(dialog).getByText(/limited to 60 seconds/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: /MP4 · 720p/ }))
+    expect(window.phcapture.recording.exportFile).toHaveBeenCalledWith('/v/Team demo.mp4', 'mp4-720')
+    expect(await screen.findByText('✓ Exported “A (720p).mp4”.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Export Bug.mp4' }))
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Audio only/ })).toBeDisabled()
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Move Bug.mp4 to the bin' }))
+    expect(window.phcapture.recording.trash).toHaveBeenCalledWith('/v/Bug.mp4')
   })
 
   it('records with the webcam layout and explains a blocked camera', async () => {

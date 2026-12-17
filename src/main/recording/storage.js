@@ -168,3 +168,17 @@ export async function addToLibrary(entry) {
   await writeJson(libraryFile(), list)
   return list
 }
+
+// Replaces one library entry (matched by path) with a changed copy.
+export async function updateLibraryEntry(path, patch) {
+  const list = await readLibrary()
+  const next = list.map((item) => (item.path === path ? { ...item, ...patch } : item))
+  await writeJson(libraryFile(), next)
+  return next
+}
+
+export async function removeFromLibrary(path) {
+  const next = (await readLibrary()).filter((item) => item.path !== path)
+  await writeJson(libraryFile(), next)
+  return next
+}

@@ -133,6 +133,31 @@ test('records the full screen, pauses, resumes and saves', async () => {
   await dialog.getByRole('button', { name: 'Close' }).click()
   await page.getByRole('button', { name: 'Recordings' }).click()
   await expect(page.getByRole('list', { name: 'Recordings' }).getByText(files[0])).toBeVisible()
+
+  if (ffmpeg) {
+    // Library: rename, export a 480p MP4 and a GIF next to it, then bin the original.
+    await page.getByRole('button', { name: `Rename ${files[0]}` }).click()
+    await page.getByRole('textbox', { name: 'New name' }).fill('E2E clip')
+    await page.getByRole('button', { name: 'Save name' }).click()
+    await expect(page.getByText('E2E clip.mp4')).toBeVisible()
+    for (const [preset, name] of [
+      [/MP4 · 480p/, 'E2E clip (480p).mp4'],
+      [/Animated GIF/, 'E2E clip (GIF).gif']
+    ]) {
+      await page.getByRole('button', { name: 'Export E2E clip.mp4' }).click()
+      await page.getByRole('dialog', { name: 'Export E2E clip.mp4' }).getByRole('button', { name: preset }).click()
+      await expect(page.getByText(`✓ Exported “${name}”.`)).toBeVisible({ timeout: 60_000 })
+    }
+    expect((await readdir(saveDir)).sort()).toEqual(['E2E clip (480p).mp4', 'E2E clip (GIF).gif', 'E2E clip.mp4'])
+    const small = probe(join(saveDir, 'E2E clip (480p).mp4'))
+    expect(small.codec).toBe('h264')
+    expect(small.height).toBe(Math.min(480, Math.floor(display.height / 2) * 2))
+    expect(probe(join(saveDir, 'E2E clip (GIF).gif')).codec).toBe('gif')
+
+    await page.getByRole('button', { name: 'Move E2E clip (GIF).gif to the bin' }).click()
+    await expect(page.getByRole('list', { name: 'Recordings' }).getByText('E2E clip (GIF).gif')).toHaveCount(0)
+    expect((await readdir(saveDir)).sort()).toEqual(['E2E clip (480p).mp4', 'E2E clip.mp4'])
+  }
   await app.close()
 })
 

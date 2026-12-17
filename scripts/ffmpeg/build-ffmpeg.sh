@@ -9,7 +9,8 @@
 # output-dir:  receives ffmpeg(.exe), LICENSE-FFmpeg.md and BUILD-INFO.txt
 #
 # Only what PhCapture needs is enabled: read the recorder's WebM (VP8/VP9 +
-# Opus), write MP4 (H.264 + AAC). H.264 uses the platform encoder. There is no
+# Opus), write MP4 (H.264 + AAC), and the export presets: animated GIF and
+# audio-only M4A. H.264 uses the platform encoder. There is no
 # --enable-gpl and no --enable-nonfree, so the result is LGPL 2.1 or later.
 set -euo pipefail
 
@@ -26,13 +27,13 @@ common=(
   --enable-static --disable-shared --enable-pic
   --enable-avcodec --enable-avformat --enable-avfilter --enable-swscale --enable-swresample
   --enable-protocol=file,pipe
-  --enable-demuxer=matroska,mov
-  --enable-muxer=mp4,mov,null
-  --enable-decoder=vp8,vp9,opus,h264,aac
+  --enable-demuxer=matroska,mov,gif
+  --enable-muxer=mp4,mov,null,gif
+  --enable-decoder=vp8,vp9,opus,h264,aac,gif
   --enable-parser=vp8,vp9,opus,h264,aac
   --enable-bsf=vp9_superframe_split
-  --enable-encoder=aac
-  --enable-filter=scale,format,aformat,aresample,anull,null,fps,setpts,asetpts,trim,atrim,copy,buffer,buffersink,abuffer,abuffersink
+  --enable-encoder=aac,gif
+  --enable-filter=scale,format,split,palettegen,paletteuse,aformat,aresample,anull,null,fps,setpts,asetpts,trim,atrim,copy,buffer,buffersink,abuffer,abuffersink
 )
 
 case "$target" in

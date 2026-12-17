@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process'
 import { access, constants } from 'node:fs/promises'
 import { join } from 'node:path'
 import { buildMp4Args, parseEncoders, parseFfmpegTime, parseProbe, pickH264Encoder } from '@shared/recording.js'
+import { buildExportArgs } from '@shared/exportPresets.js'
 
 // FFmpeg runs as a separate process (13-OPEN-SOURCE-LICENSING.md §2).
 // Where it is looked for, in order:
@@ -70,7 +71,7 @@ export async function findFfmpeg() {
       const encoders = parseEncoders(stdout)
       const encoder = pickH264Encoder(process.platform, encoders)
       if (encoder && encoders.includes('aac')) {
-        cached = { path, encoder }
+        cached = { path, encoder, gif: encoders.includes('gif') }
         break
       }
     } catch (error) {
@@ -102,6 +103,22 @@ export async function convertToMp4({ ffmpeg, input, output, preset, hasAudio, du
   const info = await probe(ffmpeg.path, output)
   if (!info.width || !info.durationMs) throw new Error('The MP4 file was created but could not be read back.')
   return info
+}
+
+// Makes an export (see src/shared/exportPresets.js). onProgress gets 0..1.
+export async function exportWithPreset({ ffmpeg, input, output, preset, hasAudio, durationMs, onProgress }) {
+  const args = buildExportArgs({ input, output, preset, encoder: ffmpeg.encoder, hasAudio })
+  const { code, stderr } = await run(ffmpeg.path, args, {
+    onStderr: (text) => {
+      const ms = parseFfmpegTime(text)
+      if (ms !== null && durationMs > 0) onProgress?.(Math.min(1, ms / durationMs))
+    }
+  })
+  if (code !== 0) {
+    const lastLines = stderr.trim().split(/\r?\n/).slice(-4).join(' ')
+    throw new Error(`FFmpeg could not export the file (exit ${code}). ${lastLines}`)
+  }
+  return probe(ffmpeg.path, output)
 }
 
 // For tests: forget the cached lookup.
