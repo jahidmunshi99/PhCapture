@@ -223,3 +223,93 @@ test('offers an interrupted recording for recovery and saves it', async () => {
   expect(existsSync(dir)).toBe(false)
   await app.close()
 })
+
+// One RGB pixel from a frame of a video file, read with FFmpeg.
+function pixelAt(file, seconds, x, y, width, height) {
+  const raw = execFileSync(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-ss', String(seconds), '-i', file, '-frames:v', '1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], {
+    maxBuffer: width * height * 3 + 1024
+  })
+  const i = (Math.round(y) * width + Math.round(x)) * 3
+  return [raw[i], raw[i + 1], raw[i + 2]]
+}
+
+test('composites the circular webcam into the recording (Chromium fake devices)', async () => {
+  test.setTimeout(120_000)
+  test.skip(!ffmpeg, 'Reading frames needs FFmpeg (set PHCAPTURE_FFMPEG).')
+  const { webcamRect } = await import('../../src/shared/webcam.js')
+  const { app, page } = await launch({ fakeMedia: true })
+  test.skip((await app.evaluate(({ screen }) => screen.getAllDisplays().length)) > 1, 'Needs a single display.')
+
+  await page.getByRole('button', { name: 'Set up…' }).click()
+  await page.getByRole('switch', { name: 'Show webcam in recording' }).click()
+  await expect(page.getByRole('combobox', { name: 'Camera' })).toBeVisible()
+  await page.getByRole('button', { name: 'Top left' }).click()
+  // Red, because Chromium's fake screen and camera are both green.
+  await page.getByRole('button', { name: 'Red' }).click()
+  await expect(page.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
+  await pressRecord(page)
+
+  const hud = await hudWindow(app)
+  await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
+  await hud.waitForTimeout(2500)
+  await hud.getByRole('button', { name: 'Stop and save' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recording saved' })).toBeVisible({ timeout: 60_000 })
+
+  const [file] = await readdir(saveDir)
+  const info = probe(join(saveDir, file))
+  const rect = webcamRect({ anchor: 'top-left', size: 0.24 }, info.width, info.height)
+  const border = Math.max(2, Math.round(rect.size * 0.025))
+  const isRed = ([r, g, b]) => r > 170 && r - Math.max(g, b) > 80
+  const at = (x, y) => pixelAt(join(saveDir, file), 1.5, x, y, info.width, info.height)
+  const cx = rect.x + rect.size / 2
+  // A red ring: red at the top of the circle, camera picture just inside it...
+  expect(isRed(at(cx, rect.y + border / 2))).toBe(true)
+  expect(isRed(at(cx, rect.y + border * 4))).toBe(false)
+  // ...and the corners of the square outside the circle are untouched (a true circular mask).
+  expect(isRed(at(rect.x + 2, rect.y + 2))).toBe(false)
+  expect(isRed(at(rect.x + rect.size - 3, rect.y + rect.size - 3))).toBe(false)
+  await app.close()
+})
+
+test('draws on the screen while recording and the drawing is in the video', async () => {
+  test.setTimeout(120_000)
+  test.skip(!ffmpeg, 'Reading frames needs FFmpeg (set PHCAPTURE_FFMPEG).')
+  const { app, page } = await launch()
+  const display = await app.evaluate(({ screen }) => {
+    const d = screen.getPrimaryDisplay()
+    return { scale: d.scaleFactor, count: screen.getAllDisplays().length }
+  })
+  test.skip(display.count > 1, 'Needs a single display.')
+
+  await page.getByRole('button', { name: 'Set up…' }).click()
+  await page.locator('label', { hasText: /^High quality$/ }).click()
+  await expect(page.getByLabel('High quality')).toBeChecked()
+  await pressRecord(page)
+  const hud = await hudWindow(app)
+  await expect(hud.getByRole('button', { name: 'Draw on screen' })).toBeVisible({ timeout: 20_000 })
+
+  const overlayPromise = app.waitForEvent('window', (w) => w.url().includes('annotate.html'))
+  await hud.getByRole('button', { name: 'Draw on screen' }).click()
+  const overlay = await overlayPromise
+  await expect(overlay.getByRole('toolbar', { name: 'Drawing tools' })).toBeVisible()
+  await overlay.getByRole('button', { name: /^Rectangle/ }).click()
+  await overlay.mouse.move(300, 300)
+  await overlay.mouse.down()
+  await overlay.mouse.move(600, 500, { steps: 6 })
+  await overlay.mouse.up()
+  await overlay.getByRole('button', { name: 'Done' }).click()
+  await expect(hud.getByRole('button', { name: 'Draw on screen' })).toHaveAttribute('aria-pressed', 'false')
+  await hud.waitForTimeout(1500)
+  await hud.getByRole('button', { name: 'Stop and save' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recording saved' })).toBeVisible({ timeout: 60_000 })
+  expect(app.windows().some((w) => w.url().includes('annotate.html'))).toBe(false)
+
+  const [file] = await readdir(saveDir)
+  const info = probe(join(saveDir, file))
+  const seconds = Math.max(0.5, info.seconds - 0.5)
+  // The left edge of the red rectangle (4 points wide), in video pixels.
+  const red = pixelAt(join(saveDir, file), seconds, 300 * display.scale, 400 * display.scale, info.width, info.height)
+  expect(red[0]).toBeGreaterThan(170)
+  expect(red[0] - Math.max(red[1], red[2])).toBeGreaterThan(80)
+  await app.close()
+})

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('phcaptureRecorder', {
   getConfig: () => ipcRenderer.invoke(REC_IPC.recorderConfig),
   sendChunk: (bytes) => ipcRenderer.invoke(REC_IPC.recorderChunk, bytes),
   sendStatus: (status) => ipcRenderer.invoke(REC_IPC.recorderStatus, status),
+  sendLevels: (levels) => ipcRenderer.send(REC_IPC.recorderLevels, levels),
   onCommand: (callback) => {
     const listener = (_event, payload) => callback(payload)
     ipcRenderer.on(REC_IPC.recorderCommand, listener)

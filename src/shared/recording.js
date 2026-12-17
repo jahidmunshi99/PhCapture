@@ -1,3 +1,5 @@
+import { validateWebcamLayout } from './webcam.js'
+
 // Recording presets and pure helpers shared by the main process, the recorder
 // window and the interface. Nothing here touches Electron or the file system.
 
@@ -29,6 +31,13 @@ export function validateRecordingRequest(request) {
     }
   }
   if (typeof systemAudio !== 'boolean') return { ok: false, error: 'System audio must be on or off.' }
+  const { webcam, annotations } = request
+  if (webcam !== null && webcam !== undefined) {
+    if (typeof webcam !== 'object' || typeof webcam.deviceId !== 'string' || webcam.deviceId.length > 512 || !validateWebcamLayout(webcam.layout)) {
+      return { ok: false, error: 'The webcam settings are not valid.' }
+    }
+  }
+  if (annotations !== undefined && typeof annotations !== 'boolean') return { ok: false, error: 'Drawing must be on or off.' }
   return { ok: true }
 }
 

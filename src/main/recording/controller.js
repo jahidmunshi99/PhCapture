@@ -12,6 +12,7 @@ import {
   systemAudioSupport,
   validateRecordingRequest
 } from '@shared/recording.js'
+import { sanitizeAnnotations } from '@shared/annotations.js'
 import { CaptureError, findCaptureSource } from '../capture/screenshot.js'
 import { startRegionCapture, overlayPreloadPath } from '../capture/region.js'
 import { addRecent } from '../capture/files.js'
@@ -41,7 +42,7 @@ const MIN_FREE_BYTES_TO_START = 500 * 1024 * 1024
 const MIN_FREE_BYTES_WHILE_RECORDING = 200 * 1024 * 1024
 const HIDE_DELAY_MS = 300
 const RECORDER_READY_TIMEOUT_MS = 30000
-const HUD_SIZE = { width: 340, height: 52 }
+const HUD_SIZE = { width: 460, height: 52 }
 
 const ok = (data) => ({ ok: true, data })
 const fail = (code, message) => ({ ok: false, error: { code, message } })
@@ -67,6 +68,10 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
       micMuted: current.micMuted,
       hasMicrophone: current.hasMicrophone,
       hasSystemAudio: current.hasSystemAudio,
+      hasWebcam: current.hasWebcam,
+      webcamVisible: current.webcamVisible,
+      canAnnotate: current.canAnnotate,
+      annotating: current.annotating,
       warnings: current.warnings
     }
   }
@@ -161,7 +166,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
         backgroundThrottling: false
       }
     })
-    win.setAlwaysOnTop(true, 'screen-saver')
+    win.setAlwaysOnTop(true, 'screen-saver', 2)
     // Ask the system to leave the HUD out of captures. Honoured on Windows 10 2004+;
     // macOS support depends on the version (to verify on real machines).
     win.setContentProtection(true)
@@ -183,6 +188,74 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
 
   function closeWindow(win) {
     if (win && !win.isDestroyed()) win.destroy()
+  }
+
+  // ---------- drawing on the screen (annotations) ----------
+
+  // A transparent window over the recorded display. While drawing it takes the
+  // mouse; otherwise it lets clicks through and only shows the drawings. The
+  // recorder draws the same objects into the recording, so the overlay itself
+  // is kept out of the capture.
+  async function openAnnotationOverlay() {
+    const rec = current
+    const display = rec.target.display
+    const win = new BrowserWindow({
+      ...display.bounds,
+      frame: false,
+      transparent: true,
+      backgroundColor: '#00000000',
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: true,
+      show: false,
+      enableLargerThanScreen: true,
+      title: 'PhCapture drawing',
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/annotate.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      }
+    })
+    win.setAlwaysOnTop(true, 'screen-saver', 1)
+    win.setContentProtection(true)
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    win.webContents.on('will-navigate', (event) => event.preventDefault())
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    win.on('closed', () => {
+      if (current?.overlay === win) {
+        current.overlay = null
+        current.annotating = false
+        setState({})
+      }
+    })
+    rec.overlay = win
+    await loadPage(win, 'annotate')
+    win.setBounds(display.bounds)
+    return win
+  }
+
+  async function setAnnotating(on) {
+    const rec = current
+    if (!rec || !rec.canAnnotate) return
+    if (on && !rec.overlay) await openAnnotationOverlay()
+    const win = rec.overlay
+    if (!win || win.isDestroyed()) return
+    rec.annotating = on
+    win.setIgnoreMouseEvents(!on)
+    win.webContents.send(REC_IPC.annotateState, { annotating: on })
+    if (on) {
+      win.show()
+      win.focus()
+    } else {
+      win.showInactive()
+    }
+    rec.hud?.moveTop()
+    setState({})
   }
 
   // ---------- permissions for the recorder ----------
@@ -245,6 +318,13 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
       micMuted: false,
       hasMicrophone: false,
       hasSystemAudio: false,
+      hasWebcam: false,
+      webcamVisible: false,
+      // Drawings map onto the display, so they are offered for full screen and region only.
+      canAnnotate: Boolean(request.annotations) && request.source.kind !== 'window',
+      annotating: false,
+      overlay: null,
+      annotations: [],
       warnings: [],
       frame: null,
       stopping: null,
@@ -292,6 +372,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     clearTimeout(rec.readyTimer)
     closeWindow(rec.recorder)
     closeWindow(rec.hud)
+    closeWindow(rec.overlay)
     if (rec.session) {
       await closeSessionFile(rec.session)
       // Nothing was recorded yet, so nothing is worth recovering.
@@ -310,6 +391,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     clearTimeout(rec.readyTimer)
     rec.hasMicrophone = Boolean(info.hasMicrophone)
     rec.hasSystemAudio = Boolean(info.hasSystemAudio)
+    rec.hasWebcam = Boolean(info.hasWebcam)
+    rec.webcamVisible = rec.hasWebcam
     rec.frame = { width: info.width, height: info.height }
     for (const warning of info.warnings ?? []) addWarning(warning)
     rec.hud = await openHud(rec.target)
@@ -348,6 +431,10 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
         break
       case 'muted':
         rec.micMuted = Boolean(status.muted)
+        setState({})
+        break
+      case 'webcam':
+        rec.webcamVisible = Boolean(status.visible)
         setState({})
         break
       case 'warning':
@@ -420,6 +507,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     clearTimeout(rec.stopTimer)
     closeWindow(rec.recorder)
     closeWindow(rec.hud)
+    closeWindow(rec.overlay)
     if (rec.session) {
       await closeSessionFile(rec.session)
       await removeSession(rec.session)
@@ -441,6 +529,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     if (status?.width && status?.height) rec.frame = { width: status.width, height: status.height }
     closeWindow(rec.hud)
     rec.hud = null
+    closeWindow(rec.overlay)
+    rec.overlay = null
     setState({ state: 'finalizing', progress: 0 })
     showMain()
 
@@ -585,6 +675,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
     else if (cmd === 'pause' && state.state === 'recording') sendToRecorder('pause')
     else if (cmd === 'resume' && state.state === 'paused') sendToRecorder('resume')
     else if (cmd === 'mute' || cmd === 'unmute') sendToRecorder('mute', cmd === 'mute')
+    else if (cmd === 'webcam-on' || cmd === 'webcam-off') sendToRecorder('webcam', cmd === 'webcam-on')
+    else if (cmd === 'annotate' && ['recording', 'paused'].includes(state.state)) setAnnotating(!current.annotating)
     return ok({})
   }
 
@@ -601,6 +693,11 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
   handle(REC_IPC.askMicrophone, isMainSender, async () => {
     if (process.platform !== 'darwin') return ok({ granted: true })
     return ok({ granted: await systemPreferences.askForMediaAccess('microphone') })
+  })
+
+  handle(REC_IPC.askCamera, isMainSender, async () => {
+    if (process.platform !== 'darwin') return ok({ granted: true })
+    return ok({ granted: await systemPreferences.askForMediaAccess('camera') })
   })
 
   handle(REC_IPC.start, isMainSender, (_event, request) => start(request))
@@ -648,6 +745,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
       // The intermediate WebM is kept generous; the MP4 step sets the final size.
       videoBitsPerSecond: Math.round(preset.videoKbps * 1000 * 1.5),
       microphone: current.request.microphone ? { deviceId: current.request.microphone.deviceId } : null,
+      webcam: current.request.webcam ? { deviceId: current.request.webcam.deviceId, layout: current.request.webcam.layout } : null,
+      annotations: current.canAnnotate,
       systemAudio: current.request.systemAudio && systemAudioSupport(process.platform, release()).available
     })
   })
@@ -657,6 +756,36 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage })
   })
   handle(REC_IPC.recorderStatus, isRecorderSender, (_event, status) => {
     onRecorderStatus(status)
+    return ok({})
+  })
+
+  // Audio levels go straight to the HUD, without the full state broadcast.
+  ipcMain.on(REC_IPC.recorderLevels, (event, levels) => {
+    if (!isRecorderSender(event) || !current?.hud || current.hud.isDestroyed()) return
+    const clean = {}
+    for (const key of ['microphone', 'system']) if (Number.isFinite(levels?.[key])) clean[key] = Math.min(1, Math.max(0, levels[key]))
+    current.hud.webContents.send(REC_IPC.hudLevels, clean)
+  })
+
+  const isOverlaySender = (event) => Boolean(current?.overlay) && !current.overlay.isDestroyed() && event.sender === current.overlay.webContents
+  handle(REC_IPC.annotateContext, isOverlaySender, () => {
+    const { display, regionDip } = current.target
+    return ok({
+      width: display.bounds.width,
+      height: display.bounds.height,
+      // The recorded region in overlay coordinates, shown as a guide.
+      region: regionDip ? { x: regionDip.x - display.bounds.x, y: regionDip.y - display.bounds.y, width: regionDip.width, height: regionDip.height } : null,
+      annotating: current.annotating
+    })
+  })
+  handle(REC_IPC.annotateUpdate, isOverlaySender, (_event, objects) => {
+    const { display } = current.target
+    current.annotations = sanitizeAnnotations(objects)
+    sendToRecorder('annotations', { objects: current.annotations, space: { width: display.bounds.width, height: display.bounds.height } })
+    return ok({ count: current.annotations.length })
+  })
+  handle(REC_IPC.annotateDone, isOverlaySender, async () => {
+    await setAnnotating(false)
     return ok({})
   })
 

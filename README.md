@@ -2,7 +2,7 @@
 
 > **Working title:** PhCapture  
 > **Product:** Open-source screen capture, screenshot, and screen recording suite for Windows and macOS.  
-> **Status:** Phase 3 (recording MVP) in progress. Screenshots and screen recording work in development builds; they are tested on Linux only so far. Licence: MIT.
+> **Status:** Phase 4 (webcam and annotations) done in development builds: screenshots, screen recording, webcam overlay and drawing while recording. Automated tests run on Windows, macOS and Linux; real-device testing is still to do. Licence: MIT.
 
 PhCapture aims to combine the quick-capture workflow of FastStone Capture with a modern screen recorder: screen/window/region capture, microphone and system audio, circular webcam overlay, annotations, screenshot editing, and straightforward export.
 

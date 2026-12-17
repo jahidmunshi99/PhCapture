@@ -13,6 +13,17 @@ const baseSettings = {
   recordMicrophone: false,
   microphoneId: 'default',
   recordSystemAudio: false,
+  recordAnnotations: true,
+  webcamEnabled: false,
+  cameraId: 'default',
+  webcamShape: 'circle',
+  webcamAnchor: 'bottom-right',
+  webcamX: 0.85,
+  webcamY: 0.8,
+  webcamSize: 0.24,
+  webcamBorder: true,
+  webcamBorderColor: '#FFFFFF',
+  webcamMirror: true,
   resolvedSaveFolder: '/Users/test/Movies/PhCapture'
 }
 
@@ -75,6 +86,7 @@ beforeEach(() => {
         }
       }),
       askMicrophone: vi.fn().mockResolvedValue({ ok: true, data: { granted: true } }),
+      askCamera: vi.fn().mockResolvedValue({ ok: true, data: { granted: false } }),
       start: vi.fn().mockResolvedValue({ ok: true, data: { canceled: false, sessionId: 's1' } }),
       command: vi.fn().mockResolvedValue({ ok: true, data: {} }),
       getState: vi.fn().mockResolvedValue({ ok: true, data: { state: 'idle' } }),
@@ -198,7 +210,9 @@ describe('App shell', () => {
       source: { kind: 'display', id: '1' },
       preset: 'small',
       microphone: { deviceId: 'mic-2' },
-      systemAudio: false
+      systemAudio: false,
+      webcam: null,
+      annotations: true
     })
   })
 
@@ -217,7 +231,9 @@ describe('App shell', () => {
       source: { kind: 'window', id: 'window:1' },
       preset: 'high',
       microphone: null,
-      systemAudio: false
+      systemAudio: false,
+      webcam: null,
+      annotations: true
     })
   })
 
@@ -256,5 +272,30 @@ describe('App shell', () => {
     expect(screen.getByText('0:03')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Recover' }))
     expect(window.phcapture.recording.recover).toHaveBeenCalledWith('11111111-1111-1111-1111-111111111111')
+  })
+
+  it('records with the webcam layout and explains a blocked camera', async () => {
+    settings = { ...baseSettings, webcamEnabled: true, webcamShape: 'rounded' }
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Set up…' }))
+    expect(await screen.findByText(/Camera access is off/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Top left' }))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ webcamAnchor: 'top-left' })
+    await userEvent.click(screen.getByRole('button', { name: 'Record' }))
+    await waitFor(() => expect(window.phcapture.recording.start).toHaveBeenCalled())
+    const request = window.phcapture.recording.start.mock.calls[0][0]
+    expect(request.webcam).toEqual({
+      deviceId: 'default',
+      layout: { shape: 'rounded', anchor: 'top-left', x: 0.85, y: 0.8, size: 0.24, border: true, borderColor: '#FFFFFF', mirror: true }
+    })
+  })
+
+  it('turns drawing off for window recordings', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Set up…' }))
+    expect(await screen.findByRole('switch', { name: 'Allow drawing while recording' })).toBeEnabled()
+    await userEvent.click(screen.getByLabelText('Window'))
+    expect(screen.getByRole('switch', { name: 'Allow drawing while recording' })).toBeDisabled()
+    expect(screen.getByText('Drawing is available for full-screen and region recordings.')).toBeInTheDocument()
   })
 })

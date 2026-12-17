@@ -9,6 +9,7 @@ import { Picker } from './components/Picker.jsx'
 import { useAppInfo, usePermissions, useSettings, useThemeEffect } from './lib/hooks.js'
 import { useCapture } from './lib/useCapture.js'
 import { useRecording } from './lib/useRecording.js'
+import { recordingRequest } from './lib/recordingRequest.js'
 import { RecordingResult } from './components/RecordingResult.jsx'
 
 const PAGE_IDS = ['home', 'capture', 'recordings', 'settings']
@@ -75,12 +76,7 @@ export default function App() {
     const displays = await window.phcapture.capture.listDisplays()
     if (!displays.ok) return setNotice(displays.error.message)
     if (displays.data.length !== 1 || !settings) return setPage('capture')
-    const result = await recording.start({
-      source: { kind: 'display', id: String(displays.data[0].id) },
-      preset: settings.recordingPreset,
-      microphone: settings.recordMicrophone ? { deviceId: settings.microphoneId } : null,
-      systemAudio: Boolean(settings.recordSystemAudio && recording.support?.systemAudio?.available)
-    })
+    const result = await recording.start(recordingRequest(settings, { kind: 'display', id: String(displays.data[0].id) }, recording.support))
     if (!result.ok) setNotice(result.error.message)
   }, [recording, settings])
 

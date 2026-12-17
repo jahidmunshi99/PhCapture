@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('phcapture', {
   recording: {
     support: () => ipcRenderer.invoke(REC_IPC.support),
     askMicrophone: () => ipcRenderer.invoke(REC_IPC.askMicrophone),
+    askCamera: () => ipcRenderer.invoke(REC_IPC.askCamera),
     start: (request) => ipcRenderer.invoke(REC_IPC.start, request),
     command: (cmd) => ipcRenderer.invoke(REC_IPC.command, cmd),
     getState: () => ipcRenderer.invoke(REC_IPC.getState),

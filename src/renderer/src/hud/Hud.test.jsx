@@ -5,15 +5,20 @@ import { Hud } from './Hud.jsx'
 
 function setup() {
   let push
+  let pushLevels
   const api = {
     command: vi.fn().mockResolvedValue({ ok: true }),
+    onLevels: vi.fn((listener) => {
+      pushLevels = listener
+      return () => {}
+    }),
     onState: vi.fn((listener) => {
       push = listener
       return () => {}
     })
   }
   render(<Hud api={api} />)
-  return { api, push: (state) => act(() => push(state)) }
+  return { api, push: (state) => act(() => push(state)), levels: (l) => act(() => pushLevels(l)) }
 }
 
 describe('Recording HUD', () => {
@@ -40,5 +45,21 @@ describe('Recording HUD', () => {
     expect(api.command).toHaveBeenCalledWith('resume')
     await userEvent.click(screen.getByRole('button', { name: 'Stop and save' }))
     expect(api.command).toHaveBeenCalledWith('stop')
+  })
+
+  it('shows audio levels and toggles drawing and the webcam', async () => {
+    const { api, push, levels } = setup()
+    push({ state: 'recording', activeMs: 0, runningSince: null, hasMicrophone: true, hasSystemAudio: true, micMuted: false, hasWebcam: true, webcamVisible: true, canAnnotate: true, annotating: false })
+    levels({ microphone: 0.25, system: 1 })
+    expect(screen.getByRole('meter', { name: 'Microphone level' })).toHaveAttribute('aria-valuenow', '50')
+    expect(screen.getByRole('meter', { name: 'System audio level' })).toHaveAttribute('aria-valuenow', '100')
+    await userEvent.click(screen.getByRole('button', { name: 'Draw on screen' }))
+    expect(api.command).toHaveBeenCalledWith('annotate')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide webcam' }))
+    expect(api.command).toHaveBeenCalledWith('webcam-off')
+    push({ state: 'recording', activeMs: 0, runningSince: null, hasMicrophone: true, micMuted: true, hasWebcam: true, webcamVisible: false, canAnnotate: true, annotating: true })
+    expect(screen.getByRole('button', { name: 'Stop drawing' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Show webcam' })).toBeInTheDocument()
+    expect(screen.getByRole('meter', { name: 'Microphone level' })).toHaveAttribute('aria-valuenow', '0')
   })
 })

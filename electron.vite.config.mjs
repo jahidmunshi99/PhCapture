@@ -19,7 +19,8 @@ export default defineConfig({
           index: resolve('src/preload/index.js'),
           overlay: resolve('src/preload/overlay.js'),
           recorder: resolve('src/preload/recorder.js'),
-          hud: resolve('src/preload/hud.js')
+          hud: resolve('src/preload/hud.js'),
+          annotate: resolve('src/preload/annotate.js')
         },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
@@ -34,7 +35,8 @@ export default defineConfig({
           index: resolve('src/renderer/index.html'),
           overlay: resolve('src/renderer/overlay.html'),
           recorder: resolve('src/renderer/recorder.html'),
-          hud: resolve('src/renderer/hud.html')
+          hud: resolve('src/renderer/hud.html'),
+          annotate: resolve('src/renderer/annotate.html')
         }
       }
     }

@@ -36,6 +36,7 @@ export const REC_IPC = {
   // Main window
   support: 'rec:support',
   askMicrophone: 'rec:ask-microphone',
+  askCamera: 'rec:ask-camera',
   start: 'rec:start',
   command: 'rec:command',
   getState: 'rec:get-state',
@@ -51,9 +52,16 @@ export const REC_IPC = {
   recorderChunk: 'recorder:chunk',
   recorderStatus: 'recorder:status',
   recorderCommand: 'recorder:command', // event to the recorder
+  recorderLevels: 'recorder:levels', // one-way, about 10 per second
   // Recording HUD
-  hudCommand: 'hud:command'
+  hudCommand: 'hud:command',
+  hudLevels: 'hud:levels', // event to the HUD
+  // Annotation overlay (drawing on the screen while recording)
+  annotateContext: 'annotate:get-context',
+  annotateUpdate: 'annotate:update',
+  annotateDone: 'annotate:done',
+  annotateState: 'annotate:state' // event to the overlay
 }
 
 // Commands the main window or the HUD may send while recording.
-export const REC_COMMANDS = ['pause', 'resume', 'stop', 'cancel', 'mute', 'unmute']
+export const REC_COMMANDS = ['pause', 'resume', 'stop', 'cancel', 'mute', 'unmute', 'annotate', 'webcam-on', 'webcam-off']

@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { AppWindow, AudioLines, Circle, Crop, Mic, Monitor } from 'lucide-react'
+import { AppWindow, AudioLines, Circle, Crop, Mic, Monitor, Pencil } from 'lucide-react'
 import { Button, SegmentedControl, Toggle } from './ui.jsx'
 import { Picker } from './Picker.jsx'
 import { useMicrophones } from '../lib/useRecording.js'
+import { recordingRequest } from '../lib/recordingRequest.js'
+import { WebcamSetup } from './WebcamSetup.jsx'
 
 const SOURCES = [
   { value: 'display', label: 'Full screen', icon: Monitor },
@@ -67,15 +69,10 @@ export function RecordSetup({ settings, onUpdate, recording, saveFolder, onError
     const source = kind === 'display' ? { kind, id: displayId } : kind === 'window' ? { kind, id: windowSource?.id } : { kind }
     if (kind === 'window' && !windowSource) return chooseWindow()
     setStarting(true)
-    // Give the level meter a moment to release the microphone.
-    if (micOn) await new Promise((resolve) => setTimeout(resolve, 150))
+    // Give the previews a moment to release the microphone and camera.
+    if (micOn || settings.webcamEnabled) await new Promise((resolve) => setTimeout(resolve, 150))
     try {
-      const result = await recording.start({
-        source,
-        preset: settings.recordingPreset,
-        microphone: micOn ? { deviceId: settings.microphoneId } : null,
-        systemAudio: Boolean(settings.recordSystemAudio && systemAudio?.available)
-      })
+      const result = await recording.start(recordingRequest(settings, source, recording.support))
       if (!result.ok) onError(result.error.message)
     } finally {
       setStarting(false)
@@ -153,6 +150,28 @@ export function RecordSetup({ settings, onUpdate, recording, saveFolder, onError
           />
         </div>
         {systemAudio && <p className={`m-0 ml-7 text-[13px] ${systemAudio.available ? 'text-secondary' : 'text-warning'}`}>{systemAudio.note}</p>}
+      </Section>
+
+      <Section title="Webcam">
+        <WebcamSetup settings={settings} onUpdate={onUpdate} busy={busy} />
+      </Section>
+
+      <Section title="Drawing">
+        <div className="flex items-center gap-3">
+          <Pencil size={16} aria-hidden="true" className="text-secondary" />
+          <span className="flex-1 text-sm font-medium">Draw on the screen while recording</span>
+          <Toggle
+            label="Allow drawing while recording"
+            checked={Boolean(settings.recordAnnotations) && kind !== 'window'}
+            disabled={kind === 'window'}
+            onChange={(value) => onUpdate({ recordAnnotations: value })}
+          />
+        </div>
+        <p className="m-0 ml-7 text-[13px] text-secondary">
+          {kind === 'window'
+            ? 'Drawing is available for full-screen and region recordings.'
+            : 'Use the pencil in the recording bar to draw. Drawings are part of the video.'}
+        </p>
       </Section>
 
       <Section title="Quality">

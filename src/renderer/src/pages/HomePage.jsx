@@ -63,13 +63,13 @@ export function HomePage({ onOpenSaveFolder, capture, recent, settings, recordin
             </div>
             <div className="flex-1">
               <h2 className="m-0 text-[17px] font-semibold">Screen Recording</h2>
-              <p className="m-0 mt-0.5 text-[13px] text-secondary">Display, window or region with audio and webcam</p>
+              <p className="m-0 mt-0.5 text-[13px] text-secondary">Display, window or region with audio, webcam and drawing</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <SourceChip icon={Mic}>Microphone: {micOn ? 'on' : 'off'}</SourceChip>
             <SourceChip icon={AudioLines}>System audio: {systemAudio && !systemAudio.available ? 'unavailable' : systemOn ? 'on' : 'off'}</SourceChip>
-            <SourceChip icon={Camera}>Webcam: later phase</SourceChip>
+            <SourceChip icon={Camera}>Webcam: {settings?.webcamEnabled ? 'on' : 'off'}</SourceChip>
           </div>
           <div className="mt-auto flex gap-2.5">
             <Button variant="record" className="h-10 flex-1" onClick={onQuickRecord} disabled={busy} title="Record the full screen with your saved audio choices">

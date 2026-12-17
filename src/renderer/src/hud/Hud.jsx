@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Mic, MicOff, Pause, Play, Square } from 'lucide-react'
+import { Camera, CameraOff, Mic, MicOff, Pause, Pencil, Play, Square } from 'lucide-react'
 import { formatDuration } from '@shared/recording.js'
 import { useRecordingClock } from '../lib/useRecordingClock.js'
 
@@ -21,10 +21,31 @@ function HudButton({ label, onClick, children, danger, pressed }) {
   )
 }
 
-// The small always-on-top recording bar (REC-05, REC-11, AUD-05).
+function LevelBar({ label, level, muted }) {
+  // Peak level 0..1 on a perceptual (square-root) scale.
+  const value = muted ? 0 : Math.min(100, Math.round(Math.sqrt(level ?? 0) * 100))
+  return (
+    <div
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value}
+      title={label}
+      className="flex h-6 w-1.5 flex-col justify-end overflow-hidden rounded-full bg-elevated"
+    >
+      <div className={`w-full rounded-full ${value > 95 ? 'bg-danger' : 'bg-success'}`} style={{ height: `${value}%` }} />
+    </div>
+  )
+}
+
+// The small always-on-top recording bar (REC-05, REC-11, AUD-05) with audio
+// meters, drawing and webcam toggles (Phase 4).
 export function Hud({ api }) {
   const [state, setState] = useState(null)
+  const [levels, setLevels] = useState({})
   useEffect(() => api.onState(setState), [api])
+  useEffect(() => api.onLevels?.(setLevels), [api])
   const elapsed = useRecordingClock(state)
   const send = (cmd) => api.command(cmd)
 
@@ -46,7 +67,23 @@ export function Hud({ api }) {
       <span role="status" className={paused ? 'text-xs text-warning' : 'sr-only'}>
         {counting ? '' : paused ? 'Paused' : 'Recording'}
       </span>
+      {!counting && (state.hasMicrophone || state.hasSystemAudio) && (
+        <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' }}>
+          {state.hasMicrophone && <LevelBar label="Microphone level" level={levels.microphone} muted={state.micMuted} />}
+          {state.hasSystemAudio && <LevelBar label="System audio level" level={levels.system} />}
+        </div>
+      )}
       <div className="ml-auto flex items-center gap-1">
+        {state.canAnnotate && !counting && (
+          <HudButton label={state.annotating ? 'Stop drawing' : 'Draw on screen'} pressed={Boolean(state.annotating)} onClick={() => send('annotate')}>
+            <Pencil size={16} aria-hidden="true" className={state.annotating ? 'text-accent' : undefined} />
+          </HudButton>
+        )}
+        {state.hasWebcam && !counting && (
+          <HudButton label={state.webcamVisible ? 'Hide webcam' : 'Show webcam'} pressed={!state.webcamVisible} onClick={() => send(state.webcamVisible ? 'webcam-off' : 'webcam-on')}>
+            {state.webcamVisible ? <Camera size={16} aria-hidden="true" /> : <CameraOff size={16} aria-hidden="true" className="text-warning" />}
+          </HudButton>
+        )}
         {!counting && (
           <HudButton label={paused ? 'Resume' : 'Pause'} onClick={() => send(paused ? 'resume' : 'pause')}>
             {paused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}

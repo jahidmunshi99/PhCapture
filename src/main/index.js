@@ -94,18 +94,18 @@ async function createMainWindow() {
 }
 
 // Only two capture permissions exist, and only for our own windows:
-//   media (microphone)   main window (setup level meter) and the hidden recorder
-//   display-capture      the hidden recorder only
-// Camera access stays off until the webcam overlay (Phase 4). Everything else is denied.
-function isMicOnly(details) {
+//   media (microphone, camera)  main window (setup previews) and the hidden recorder
+//   display-capture             the hidden recorder only
+// Everything else is denied.
+function isAudioOrVideo(details) {
   const types = details?.mediaTypes
-  return Array.isArray(types) && types.length > 0 && types.every((t) => t === 'audio')
+  return Array.isArray(types) && types.length > 0 && types.every((t) => t === 'audio' || t === 'video')
 }
 
 function allowPermission(webContents, permission, details) {
   const isMain = Boolean(mainWindow) && webContents === mainWindow.webContents
   const isRecorder = Boolean(recording?.isRecorderContents(webContents))
-  if (permission === 'media') return (isMain || isRecorder) && isMicOnly(details)
+  if (permission === 'media') return (isMain || isRecorder) && isAudioOrVideo(details)
   if (permission === 'display-capture') return isRecorder
   return false
 }

@@ -57,6 +57,19 @@ export function drawObject(ctx, o) {
       ctx.stroke()
       break
     }
+    case 'pen':
+    case 'highlight': {
+      // Freehand strokes (recording annotations). The highlighter is wide and see-through.
+      const points = o.points ?? []
+      if (points.length === 0) break
+      if (o.type === 'highlight') ctx.globalAlpha = 0.35
+      ctx.beginPath()
+      ctx.moveTo(points[0][0], points[0][1])
+      if (points.length === 1) ctx.lineTo(points[0][0] + 0.01, points[0][1])
+      for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i][0], points[i][1])
+      ctx.stroke()
+      break
+    }
     case 'text':
       ctx.font = textFont(o)
       ctx.textBaseline = 'top'

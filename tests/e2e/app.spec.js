@@ -48,24 +48,22 @@ test('starts on Home with a locked-down renderer', async () => {
   const refused = await page.evaluate(() => window.phcapture.settings.update({ saveFolder: '/tmp/evil' }))
   expect(refused.ok).toBe(false)
 
-  // The page cannot capture the screen or the camera by itself; only the hidden recorder may.
+  // The page cannot capture the screen by itself (only the hidden recorder may),
+  // and permissions other than microphone/camera are refused.
   const media = await page.evaluate(async () => {
-    const attempt = async (fn) => {
-      try {
-        const stream = await fn()
-        stream.getTracks().forEach((t) => t.stop())
-        return 'allowed'
-      } catch (error) {
-        return error.name
-      }
+    let screen
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: true })
+      stream.getTracks().forEach((t) => t.stop())
+      screen = 'allowed'
+    } catch (error) {
+      screen = error.name
     }
-    return {
-      screen: await attempt(() => navigator.mediaDevices.getDisplayMedia({ video: true })),
-      camera: await attempt(() => navigator.mediaDevices.getUserMedia({ video: true }))
-    }
+    const notifications = await Notification.requestPermission()
+    return { screen, notifications }
   })
   expect(media.screen).not.toBe('allowed')
-  expect(media.camera).not.toBe('allowed')
+  expect(media.notifications).not.toBe('granted')
   // Recording requests are validated in the main process.
   const badStart = await page.evaluate(() => window.phcapture.recording.start({ source: { kind: 'tab', id: 'x' }, preset: 'balanced', systemAudio: false }))
   expect(badStart.ok).toBe(false)
@@ -87,7 +85,7 @@ test('remembers the theme and window size across restarts', async () => {
   await app.close()
 
   const saved = JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))
-  expect(saved).toMatchObject({ version: 2, theme: 'light' })
+  expect(saved).toMatchObject({ version: 3, theme: 'light' })
 
   ;({ app, page } = await launch())
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
