@@ -42,7 +42,7 @@ test('starts on Home with a locked-down renderer', async () => {
     process: typeof window.process,
     api: Object.keys(window.phcapture).sort()
   }))
-  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'camera', 'capture', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings', 'shortcuts', 'updates'] })
+  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'camera', 'capture', 'diagnostics', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings', 'shortcuts', 'updates'] })
 
   // The asset scheme serves the camera-effect files and nothing else.
   const assets = await page.evaluate(async () => {

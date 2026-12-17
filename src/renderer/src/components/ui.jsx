@@ -2,7 +2,7 @@ import { useId } from 'react'
 
 const BUTTON_VARIANTS = {
   primary: 'bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed font-semibold',
-  record: 'bg-danger text-white hover:brightness-110 font-semibold',
+  record: 'bg-record text-white hover:brightness-110 font-semibold',
   secondary: 'border border-subtle bg-transparent text-primary hover:bg-elevated font-medium',
   ghost: 'bg-transparent text-secondary hover:bg-elevated hover:text-primary font-medium'
 }

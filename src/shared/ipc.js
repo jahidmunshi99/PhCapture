@@ -11,6 +11,7 @@ export const IPC = {
   permissionsGet: 'permissions:get',
   permissionsOpenSettings: 'permissions:open-settings',
   navigate: 'app:navigate',
+  openNotices: 'app:open-notices',
   // Camera background picture (Phase 5)
   chooseCameraBackground: 'camera:choose-background',
   getCameraBackground: 'camera:get-background',
@@ -24,7 +25,11 @@ export const IPC = {
   updateCheck: 'update:check',
   updateDownload: 'update:download',
   updateInstall: 'update:install',
-  updateState: 'update:state' // event to the main window
+  updateState: 'update:state', // event to the main window
+  // Diagnostics (Phase 5): made on request, previewed, then copied or saved
+  diagnosticsCreate: 'diagnostics:create',
+  diagnosticsCopy: 'diagnostics:copy',
+  diagnosticsSave: 'diagnostics:save'
 }
 
 export const PAGES = ['home', 'capture', 'recordings', 'settings']

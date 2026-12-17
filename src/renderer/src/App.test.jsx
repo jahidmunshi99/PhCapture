@@ -93,6 +93,11 @@ beforeEach(() => {
         return () => {}
       })
     },
+    diagnostics: {
+      create: vi.fn().mockResolvedValue({ ok: true, data: { text: 'PhCapture diagnostic report\n[App]\nversion: 0.5.0-beta.1' } }),
+      copy: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      save: vi.fn().mockResolvedValue({ ok: true, data: { canceled: false } })
+    },
     files: { openSaveFolder: vi.fn().mockResolvedValue({ ok: true, data: {} }) },
     permissions: {
       get: vi.fn().mockResolvedValue({ ok: true, data: { screen: 'denied', microphone: 'granted', camera: 'not-determined' } }),
@@ -400,7 +405,7 @@ describe('App shell', () => {
   it('shows shortcuts, flags one another app owns and records a new one', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
-    const field = await screen.findByRole('button', { name: 'Shortcut for Start or stop recording' })
+    const field = await screen.findByRole('button', { name: /^Shortcut for Start or stop recording/ })
     expect(field).toHaveTextContent('⌥⇧R')
     expect(await screen.findByText('Another app is using this shortcut. Choose a different one.')).toBeInTheDocument()
     await userEvent.click(field)
@@ -427,6 +432,19 @@ describe('App shell', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled())
     await shortcutListener({ action: 'screenshotRegion', displayId: '1' })
     await waitFor(() => expect(window.phcapture.capture.region).toHaveBeenCalled())
+  })
+
+  it('shows the diagnostic report before copying or saving it', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Create report/ }))
+    expect(window.phcapture.diagnostics.create).toHaveBeenCalledWith({ webgl: expect.stringMatching(/yes|no/) })
+    expect(await screen.findByLabelText('Diagnostic report')).toHaveTextContent('version: 0.5.0-beta.1')
+    expect(window.phcapture.diagnostics.copy).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: /Copy/ }))
+    expect(await screen.findByText('Copied to the clipboard.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Save as/ }))
+    expect(window.phcapture.diagnostics.save).toHaveBeenCalled()
   })
 
   it('checks for updates and offers the new version', async () => {

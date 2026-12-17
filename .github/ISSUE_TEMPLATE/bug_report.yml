@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in PhCapture does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not attach private recordings or screenshots that show personal information.
+        For security problems, use the private process in SECURITY.md instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: PhCapture version
+      description: Settings › About, for example 0.5.0-beta.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS 15 or later
+        - macOS 14
+        - macOS 13 or earlier
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version and hardware
+      description: For example "Windows 11 24H2, Intel i5, 16 GB" or "macOS 15.2, M2"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Screenshot
+        - Screen recording
+        - Microphone or system audio
+        - Webcam or camera background
+        - Drawing while recording
+        - Recordings library or export
+        - Keyboard shortcuts
+        - Updates or installer
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Capture
+        2. Choose Region and turn on the microphone
+        3. Press Record
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead, including any error message
+    validations:
+      required: true
+  - type: dropdown
+    id: repeatable
+    attributes:
+      label: Does it happen every time?
+      options:
+        - Every time
+        - Sometimes
+        - Happened once
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic report (optional)
+      description: Settings › Help › Create report. It hides your user name and folders and has no pictures, sound or video. Read it before pasting.
+      render: text

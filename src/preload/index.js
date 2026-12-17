@@ -11,7 +11,8 @@ function subscribe(channel, callback) {
 contextBridge.exposeInMainWorld('phcapture', {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC.appInfo),
-    onNavigate: (callback) => subscribe(IPC.navigate, callback)
+    onNavigate: (callback) => subscribe(IPC.navigate, callback),
+    openNotices: () => ipcRenderer.invoke(IPC.openNotices)
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
@@ -36,6 +37,11 @@ contextBridge.exposeInMainWorld('phcapture', {
     download: () => ipcRenderer.invoke(IPC.updateDownload),
     install: () => ipcRenderer.invoke(IPC.updateInstall),
     onState: (callback) => subscribe(IPC.updateState, callback)
+  },
+  diagnostics: {
+    create: (renderer) => ipcRenderer.invoke(IPC.diagnosticsCreate, renderer),
+    copy: () => ipcRenderer.invoke(IPC.diagnosticsCopy),
+    save: () => ipcRenderer.invoke(IPC.diagnosticsSave)
   },
   files: {
     openSaveFolder: () => ipcRenderer.invoke(IPC.openSaveFolder)

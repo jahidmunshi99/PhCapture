@@ -151,3 +151,9 @@ Approved by the project owner on 2026-12-16 and now part of the tables in §2:
 | Dark `text-muted` | `#718096` (4.1:1 on surface) | `#8391A8` | 5.2:1 on `bg-surface`, 5.9:1 on `bg-app` |
 | Light `accent` | `#078FC7` (3.6:1 with white text) | `#0679A8` | 4.9:1 with white text |
 | Light `accent-hover` / `accent-pressed` | `#087EAE` / — | `#066D97` / `#055A7D` | 5.8:1 / 7.6:1 with white text |
+
+### Phase 5 addition (2026-12-17)
+
+| Token | Value | Reason |
+|---|---|---|
+| `record` (both themes) | `#DC2626` | Filled red buttons (Record, Stop and save) have white text. On the dark theme's `danger` `#EF4444` that is 3.8:1, below WCAG AA; `#DC2626` is 4.8:1. `danger` itself is unchanged for red text, icons and status dots. |

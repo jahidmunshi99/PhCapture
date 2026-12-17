@@ -23,7 +23,7 @@ function Tile({ label, selected, onClick, children, disabled }) {
       disabled={disabled}
       onClick={onClick}
       className={`flex flex-col items-center gap-1 rounded-lg border p-1 text-[11px] disabled:opacity-50 ${
-        selected ? 'border-accent bg-accent/10 text-accent' : 'border-subtle text-secondary hover:text-primary'
+        selected ? 'border-accent bg-accent/10 font-medium text-primary' : 'border-subtle text-secondary hover:text-primary'
       }`}
     >
       <span className="flex h-[44px] w-[72px] items-center justify-center overflow-hidden rounded-[5px] bg-elevated">{children}</span>

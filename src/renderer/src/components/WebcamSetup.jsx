@@ -235,7 +235,7 @@ export function WebcamSetup({ settings, onUpdate, busy }) {
                       type="button"
                       aria-pressed={settings.webcamAnchor === c.id}
                       onClick={() => onUpdate({ webcamAnchor: c.id })}
-                      className={`h-8 rounded-md border text-[12px] ${settings.webcamAnchor === c.id ? 'border-accent bg-accent/15 text-accent' : 'border-subtle text-secondary hover:text-primary'}`}
+                      className={`h-8 rounded-md border text-[12px] ${settings.webcamAnchor === c.id ? 'border-accent bg-accent/15 font-medium text-primary' : 'border-subtle text-secondary hover:text-primary'}`}
                     >
                       {c.label}
                     </button>

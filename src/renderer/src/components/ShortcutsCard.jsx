@@ -84,14 +84,14 @@ export function ShortcutsCard({ shortcuts, platform, onUpdate }) {
           <SettingsRow key={id} title={label} description={taken ? 'Another app is using this shortcut. Choose a different one.' : undefined}>
             <button
               type="button"
-              aria-label={`Shortcut for ${label}`}
+              aria-label={`Shortcut for ${label}: ${editing === id ? 'Press keys…' : formatAccelerator(value, platform)}`}
               aria-pressed={editing === id}
               onClick={() => {
                 setMessage(null)
                 setEditing(editing === id ? null : id)
               }}
               className={`h-9 min-w-[150px] rounded-lg border px-3 font-mono text-[13px] ${
-                editing === id ? 'border-accent bg-accent/10 text-accent' : taken ? 'border-warning text-warning' : 'border-subtle bg-elevated text-primary'
+                editing === id ? 'border-accent bg-accent/10 text-primary' : taken ? 'border-warning text-warning' : 'border-subtle bg-elevated text-primary'
               }`}
             >
               {editing === id ? 'Press keys…' : formatAccelerator(value, platform)}

@@ -200,12 +200,12 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
               return (
                 <li
                   key={item.path}
-                  className={`grid grid-cols-[40px_minmax(0,1fr)_70px_110px_80px_150px_auto] items-center gap-4 border-b border-subtle px-5 py-3 last:border-b-0 ${item.missing ? 'opacity-60' : ''}`}
+                  className={`grid grid-cols-[40px_minmax(160px,1fr)_auto] items-center gap-4 border-b border-subtle px-5 py-3 last:border-b-0 ${item.missing ? 'opacity-60' : ''}`}
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-elevated text-secondary">
                     <Icon size={18} aria-hidden="true" />
                   </span>
-                  <span className="flex min-w-0 flex-col">
+                  <span className="flex min-w-0 flex-col gap-0.5">
                     {renaming === item.path ? (
                       <RenameField
                         item={item}
@@ -220,6 +220,18 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
                         {item.name}
                       </span>
                     )}
+                    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-secondary">
+                      {item.missing && <Badge tone="warning">Missing</Badge>}
+                      <span>{formatDuration(item.durationMs)}</span>
+                      {item.width ? (
+                        <span>
+                          {item.width} × {item.height}
+                        </span>
+                      ) : null}
+                      <span>{formatBytes(item.bytes)}</span>
+                      <span className="text-muted">{formatDate(item.createdAt)}</span>
+                      {item.format !== 'mp4' && <Badge>{item.format.toUpperCase()}</Badge>}
+                    </span>
                     {progress !== null && (
                       <span className="mt-1 flex items-center gap-2 text-[12px] text-secondary">
                         <span
@@ -234,18 +246,6 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
                         </span>
                         Exporting… {Math.round(progress * 100)}%
                       </span>
-                    )}
-                  </span>
-                  <span className="text-[13px] text-secondary">{formatDuration(item.durationMs)}</span>
-                  <span className="text-[13px] text-secondary">{item.width ? `${item.width} × ${item.height}` : ''}</span>
-                  <span className="text-[13px] text-secondary">{formatBytes(item.bytes)}</span>
-                  <span className="flex items-center gap-2 text-[13px] text-muted">
-                    {item.missing ? (
-                      <Badge tone="warning">Missing</Badge>
-                    ) : (
-                      <>
-                        {formatDate(item.createdAt)} {item.format !== 'mp4' && <Badge>{item.format.toUpperCase()}</Badge>}
-                      </>
                     )}
                   </span>
                   <span className="flex">

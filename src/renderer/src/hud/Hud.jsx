@@ -12,7 +12,7 @@ function HudButton({ label, onClick, children, danger, pressed }) {
       aria-pressed={pressed}
       onClick={onClick}
       className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-150 ${
-        danger ? 'bg-danger text-white hover:brightness-110' : 'text-primary hover:bg-elevated'
+        danger ? 'bg-record text-white hover:brightness-110' : 'text-primary hover:bg-elevated'
       }`}
       style={{ WebkitAppRegion: 'no-drag' }}
     >

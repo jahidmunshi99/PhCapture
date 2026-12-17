@@ -13,12 +13,16 @@ import { handleAssetScheme, registerAssetScheme } from './asset-protocol.js'
 import { readCustomBackground } from './camera-background.js'
 import { createShortcutManager } from './shortcuts.js'
 import { createUpdater } from './updates.js'
+import { captureConsole } from './diagnostics.js'
 
 const GITHUB_URL = 'https://github.com/jahidmunshi99/PhCapture'
 const isDev = !app.isPackaged && Boolean(process.env.ELECTRON_RENDERER_URL)
 
 // Let tests run against a throwaway profile.
 if (process.env.PHCAPTURE_USER_DATA) app.setPath('userData', process.env.PHCAPTURE_USER_DATA)
+
+// Recent warnings and errors are kept in memory for the diagnostic report.
+captureConsole()
 
 // The camera background effect loads its model through this scheme; it must be declared before ready.
 registerAssetScheme()
@@ -118,6 +122,9 @@ function allowPermission(webContents, permission, details) {
 }
 
 function lockDownSession() {
+  // No spell checking anywhere: it would download dictionaries from Google,
+  // and PhCapture makes no network requests except the update check.
+  session.defaultSession.setSpellCheckerEnabled(false)
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) =>
     callback(allowPermission(webContents, permission, details))
   )

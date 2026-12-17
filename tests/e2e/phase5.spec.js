@@ -69,7 +69,7 @@ test('registers global shortcuts and changes one from Settings', async () => {
   expect(await registered('Control+Alt+F7')).toBe(true)
 
   await page.getByRole('button', { name: /Settings/ }).click()
-  const field = page.getByRole('button', { name: 'Shortcut for Start or stop recording', exact: true })
+  const field = page.getByRole('button', { name: /^Shortcut for Start or stop recording/ })
   await field.click()
   // While a shortcut is being chosen, none are registered, so the keys reach the field.
   await expect.poll(() => registered('Control+Alt+F7')).toBe(false)
@@ -81,7 +81,7 @@ test('registers global shortcuts and changes one from Settings', async () => {
 
   await page.getByRole('button', { name: 'Turn off the shortcut for Screenshot of a region' }).click()
   await expect.poll(() => registered('Control+Alt+F7')).toBe(false)
-  await expect(page.getByRole('button', { name: 'Shortcut for Screenshot of a region', exact: true })).toHaveText('Off')
+  await expect(page.getByRole('button', { name: /^Shortcut for Screenshot of a region/ })).toHaveText('Off')
   await app.close()
 })
 
@@ -108,5 +108,22 @@ test('development builds explain that updates need an installed copy', async () 
   await page.getByRole('button', { name: /Settings/ }).click()
   await expect(page.getByText(/Updates are checked in installed copies of PhCapture/)).toBeVisible()
   await expect(page.getByRole('button', { name: /Check now/ })).toBeDisabled()
+  await app.close()
+})
+
+test('makes a diagnostic report without personal paths', async () => {
+  const { app, page } = await launch()
+  const home = await app.evaluate(({ app: electronApp }) => electronApp.getPath('home'))
+  await page.getByRole('button', { name: /Settings/ }).click()
+  await page.getByRole('button', { name: /Create report/ }).click()
+  const report = page.getByLabel('Diagnostic report')
+  await expect(report).toContainText('PhCapture diagnostic report')
+  await expect(report).toContainText('[Capture]')
+  const text = await report.textContent()
+  expect(text).toContain(`version: ${await app.evaluate(({ app: electronApp }) => electronApp.getVersion())}`)
+  expect(text).not.toContain(home)
+  await page.getByRole('button', { name: /Copy/ }).click()
+  await expect(page.getByText('Copied to the clipboard.')).toBeVisible()
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe(text)
   await app.close()
 })

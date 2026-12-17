@@ -5,6 +5,7 @@ import { IPC, PERMISSION_KINDS } from '@shared/ipc.js'
 import { validateSettingsPatch } from '@shared/settings.js'
 import { getPermissionSummary, openPermissionSettings } from './permissions.js'
 import { BackgroundError, readCustomBackground, storeCustomBackground } from './camera-background.js'
+import { buildDiagnosticReport, copyDiagnosticReport, saveDiagnosticReport } from './diagnostics.js'
 
 const ok = (data) => ({ ok: true, data })
 const fail = (code, message) => ({ ok: false, error: { code, message } })
@@ -67,6 +68,13 @@ export function registerIpc(store, mainWindowGetter, { updater, shortcuts }) {
     })
   )
 
+  // Opens the licence notices shipped with the app in the system's text viewer.
+  handle(IPC.openNotices, async () => {
+    const file = app.isPackaged ? join(process.resourcesPath, 'THIRD-PARTY-NOTICES.md') : join(app.getAppPath(), 'THIRD-PARTY-NOTICES.md')
+    const message = await shell.openPath(file)
+    return message ? fail('OPEN_FAILED', message) : ok({})
+  })
+
   handle(IPC.settingsGet, () => ok(publicSettings(store.get())))
 
   handle(IPC.settingsUpdate, async (_event, patch) => {
@@ -127,6 +135,23 @@ export function registerIpc(store, mainWindowGetter, { updater, shortcuts }) {
   handle(IPC.updateInstall, () => {
     const result = updater.install()
     return result.ok ? ok({}) : fail('NOT_READY', result.message)
+  })
+
+  // The last report shown to the user is the only text that can be copied or saved.
+  let lastReport = null
+  handle(IPC.diagnosticsCreate, async (_event, renderer) => {
+    const webgl = ['yes', 'no'].includes(renderer?.webgl) ? renderer.webgl : 'unknown'
+    lastReport = await buildDiagnosticReport({ settings: store.get(), shortcuts: shortcuts.status(), updates: updater.getState(), renderer: { webgl } })
+    return ok({ text: lastReport })
+  })
+  handle(IPC.diagnosticsCopy, () => {
+    if (!lastReport) return fail('NOT_READY', 'Create the report first.')
+    copyDiagnosticReport(lastReport)
+    return ok({})
+  })
+  handle(IPC.diagnosticsSave, async (event) => {
+    if (!lastReport) return fail('NOT_READY', 'Create the report first.')
+    return ok(await saveDiagnosticReport(event.sender, lastReport))
   })
 
   handle(IPC.permissionsGet, () => ok(getPermissionSummary()))

@@ -18,6 +18,8 @@
   --success: #22c55e;
   --warning: #f59e0b;
   --danger: #ef4444;
+  /* Filled red buttons (Record, Stop) with white text: #ef4444 is only 3.8:1, this is 4.8:1. */
+  --record: #dc2626;
   --focus: #7dd3fc;
   color-scheme: dark;
 }
@@ -38,6 +40,7 @@
   --success: #15803d;
   --warning: #b45309;
   --danger: #dc2626;
+  --record: #dc2626;
   --focus: #0369a1;
   color-scheme: light;
 }
@@ -58,6 +61,7 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-record: var(--record);
   --color-focus: var(--focus);
   --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

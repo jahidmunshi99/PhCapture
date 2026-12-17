@@ -23,6 +23,11 @@ extraResources:
     to: segmentation
     filter:
       - selfie_segmenter.tflite
+  # Licences: PhCapture's own and everything it includes (Settings › About).
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD-PARTY-NOTICES.md
+    to: THIRD-PARTY-NOTICES.md
 # Updates come from the official GitHub releases. electron-builder writes
 # latest.yml / latest-mac.yml next to the installers; the release workflow
 # uploads them with the installers.

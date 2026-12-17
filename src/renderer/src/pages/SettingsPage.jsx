@@ -2,6 +2,7 @@ import { FolderOpen, RotateCcw } from 'lucide-react'
 import { Button, Card, PageHeader, SegmentedControl, SettingsRow, Toggle } from '../components/ui.jsx'
 import { ShortcutsCard } from '../components/ShortcutsCard.jsx'
 import { UpdatesCard, useUpdates } from '../components/UpdatesCard.jsx'
+import { DiagnosticsCard } from '../components/DiagnosticsCard.jsx'
 
 const THEME_OPTIONS = [
   { value: 'dark', label: 'Dark' },
@@ -66,6 +67,8 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
 
       <UpdatesCard settings={settings} onUpdate={onUpdate} updates={updates} />
 
+      <DiagnosticsCard />
+
       {appInfo && (
         <Card title="About">
           <p className="m-0 text-[13px] text-secondary">
@@ -73,6 +76,12 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
           </p>
           <p className="m-0 mt-2 text-[13px] text-secondary">
             Local-first: PhCapture has no account, no telemetry and no cloud upload. The only network request is the update check, which you can turn off above.
+          </p>
+          <p className="m-0 mt-2 text-[13px] text-secondary">
+            Free and open source under the MIT licence.{' '}
+            <button type="button" className="text-accent hover:underline" onClick={() => window.phcapture.app.openNotices()}>
+              Open-source notices
+            </button>
           </p>
         </Card>
       )}
