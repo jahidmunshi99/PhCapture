@@ -1,0 +1,64 @@
+appId: org.phcapture.app
+productName: PhCapture
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asar: true
+# The LGPL FFmpeg for this platform, built by .github/workflows/ffmpeg.yml into
+# vendor/ffmpeg/<platform>-<arch>. Shipped as a separate program in resources/ffmpeg.
+extraResources:
+  - from: vendor/ffmpeg/${platform}-${arch}
+    to: ffmpeg
+  # Camera background effect: the on-device segmentation runtime and model
+  # (Apache-2.0, see assets/segmentation/README.md), served by src/main/asset-protocol.js.
+  - from: node_modules/@mediapipe/tasks-vision/wasm
+    to: segmentation
+    filter:
+      - vision_wasm_internal.js
+      - vision_wasm_internal.wasm
+  - from: assets/segmentation
+    to: segmentation
+    filter:
+      - selfie_segmenter.tflite
+  # Licences: PhCapture's own and everything it includes (Settings › About).
+  - from: LICENSE
+    to: LICENSE.txt
+  - from: THIRD-PARTY-NOTICES.md
+    to: THIRD-PARTY-NOTICES.md
+# Updates come from the official GitHub releases. electron-builder writes
+# latest.yml / latest-mac.yml next to the installers; the release workflow
+# uploads them with the installers.
+publish:
+  - provider: github
+    owner: jahidmunshi99
+    repo: PhCapture
+    releaseType: draft
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    # The ZIP is what the update feed (latest-mac.yml) points to.
+    - target: zip
+      arch: [arm64, x64]
+  category: public.app-category.productivity
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  # Development builds are ad-hoc signed. Release signing and notarisation come in Phase 6.
+  identity: '-'
+  notarize: false
+  extendInfo:
+    NSMicrophoneUsageDescription: PhCapture records your microphone only while you are recording with the microphone turned on.
+    NSCameraUsageDescription: PhCapture uses your camera only when you turn on the webcam overlay.
+    NSAudioCaptureUsageDescription: PhCapture records system audio only while you are recording with system audio turned on.

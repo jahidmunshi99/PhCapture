@@ -2,7 +2,7 @@
 
 > **Working title:** PhCapture  
 > **Product:** Open-source screen capture, screenshot, and screen recording suite for Windows and macOS.  
-> **Status:** Product and engineering specification — implementation has not started.
+> **Status:** Phase 5 (beta, 0.5.0-beta.1) done in development: screenshots, screen recording, webcam overlay with background effects, drawing while recording, global shortcuts, export presets, in-app updates and Windows/macOS installers. Automated tests run on Windows, macOS and Linux; real-device testing is still to do and no beta has been released yet. Licence: MIT.
 
 PhCapture aims to combine the quick-capture workflow of FastStone Capture with a modern screen recorder: screen/window/region capture, microphone and system audio, circular webcam overlay, annotations, screenshot editing, and straightforward export.
 
@@ -65,3 +65,26 @@ This is a product specification, not a claim that all features are already imple
 - Microsoft WASAPI: https://learn.microsoft.com/windows/win32/coreaudio/wasapi
 - GitHub Actions: https://docs.github.com/actions
 "# PhCapture" 
+
+## Development
+
+Requirements: Node.js 22.12 or newer.
+
+```bash
+npm ci            # install the exact tested versions
+npm run dev       # run the app with live reload
+npm run lint      # ESLint
+npm test          # unit and component tests (Vitest)
+npm run test:e2e  # build, then launch the real app with Playwright
+```
+
+Code layout follows `12-GITHUB-AND-RELEASES.md` §2:
+
+| Folder | Contents |
+|---|---|
+| `src/main/` | Electron main process: windows, menu, settings file, IPC handlers |
+| `src/preload/` | The only bridge to the page (`window.phcapture`), with named calls |
+| `src/renderer/` | React interface (Design A) and theme tokens |
+| `src/shared/` | Code used by both sides: IPC names, settings schema and migrations |
+| `tests/e2e/` | Launch tests that run the built app |
+| `prototypes/capture-lab/` | Phase 0 capture test app (see `docs/phase-0/feasibility-report.md`) |

@@ -28,7 +28,7 @@ Avoid gamer-style neon overload, excessive gradients, oversized dashboard cards 
 | `border-subtle` | `#26364D` | Dividers and borders |
 | `text-primary` | `#F1F5F9` | Main text |
 | `text-secondary` | `#A7B4C7` | Secondary text |
-| `text-muted` | `#718096` | Hints and disabled labels |
+| `text-muted` | `#8391A8` | Hints and disabled labels (was `#718096`, changed for contrast) |
 | `accent` | `#33B6EF` | Primary brand/action |
 | `accent-hover` | `#55C5F4` | Hover state |
 | `accent-pressed` | `#159BD5` | Pressed state |
@@ -48,9 +48,10 @@ Avoid gamer-style neon overload, excessive gradients, oversized dashboard cards 
 | `border-subtle` | `#E2E8F0` | Borders |
 | `text-primary` | `#172033` | Main text |
 | `text-secondary` | `#526176` | Secondary text |
-| `text-muted` | `#7B8798` | Hints |
-| `accent` | `#078FC7` | Primary action |
-| `accent-hover` | `#087EAE` | Hover |
+| `text-muted` | `#5F6B7A` | Hints (was `#7B8798`, changed for contrast) |
+| `accent` | `#0679A8` | Primary action (was `#078FC7`, changed for contrast) |
+| `accent-hover` | `#066D97` | Hover |
+| `accent-pressed` | `#055A7D` | Pressed state |
 | `success` | `#15803D` | Success |
 | `warning` | `#B45309` | Warning |
 | `danger` | `#DC2626` | Error |
@@ -130,3 +131,30 @@ Do not use emoji as production interface icons.
 ## 8. Logo and app icon
 
 Create an original geometric mark combining a capture frame and a small recording dot or lens. It must remain legible at 16×16, 32×32, 128×128 and store-icon sizes. Provide monochrome and full-color variants. Avoid resembling FastStone, OBS or other existing product marks.
+
+## 9. Implementation notes (Phase 1, 2026-12-16)
+
+Tokens live in `src/renderer/src/theme/tokens.css` as CSS variables, switched with `data-theme` on `<html>`, and are exposed to Tailwind as `bg-surface`, `text-secondary`, `border-subtle` and so on.
+
+Changes made to the light theme so it works and meets WCAG AA:
+
+| Token | Documented | Used | Reason |
+|---|---|---|---|
+| `bg-elevated` (light) | `#FFFFFF` | `#EEF2F7` | White on white cards made hover and selected states invisible. |
+| `text-muted` (light) | `#7B8798` | `#5F6B7A` | `#7B8798` is 3.4:1 on the app background; `#5F6B7A` is 5.1:1. |
+| `focus` (light) | not listed | `#0369A1` | Needed for a visible keyboard focus ring. |
+
+Approved by the project owner on 2026-12-16 and now part of the tables in §2:
+
+| Token | Before | Now | Contrast now |
+|---|---|---|---|
+| Dark `text-muted` | `#718096` (4.1:1 on surface) | `#8391A8` | 5.2:1 on `bg-surface`, 5.9:1 on `bg-app` |
+| Light `accent` | `#078FC7` (3.6:1 with white text) | `#0679A8` | 4.9:1 with white text |
+| Light `accent-hover` / `accent-pressed` | `#087EAE` / — | `#066D97` / `#055A7D` | 5.8:1 / 7.6:1 with white text |
+
+### Phase 5 addition (2026-12-17)
+
+| Token | Value | Reason |
+|---|---|---|
+| `record` (both themes) | `#DC2626` | Filled red buttons (Record, Stop and save) have white text. On `#EF4444` that is 3.8:1, below WCAG AA; `#DC2626` is 4.8:1. |
+| `danger` (dark) | `#F87171` (documented `#EF4444`) | Red text such as "Denied" in the permissions panel: `#EF4444` is 4.4:1 on surfaces, below AA for small text; `#F87171` is 6.0:1 (5.3:1 on elevated). Found by the automated check on Windows, where the camera permission was denied. |

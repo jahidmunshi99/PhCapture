@@ -1,0 +1,43 @@
+name: CI
+
+# Lint, unit tests, build, and a real app launch test on each target OS.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      # Tests only: the distribution's FFmpeg checks the MP4 step and reads the
+      # output files. It is never bundled (it is a GPL build).
+      - name: FFmpeg for tests (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: App launch tests (Linux, virtual display)
+        if: runner.os == 'Linux'
+        env:
+          PHCAPTURE_FFMPEG: /usr/bin/ffmpeg
+        run: xvfb-run -a -s "-screen 0 1440x900x24" npx playwright test
+      - name: App launch tests
+        if: runner.os != 'Linux'
+        run: npx playwright test

@@ -11,6 +11,17 @@ Design references are conceptual only:
 
 Do not copy proprietary layouts, icons, names or visual assets.
 
+### Approved direction: Design A, Classic Sidebar (approved 2026-12-16)
+
+The project owner chose **Design A** from three explored directions. Build the main window this way:
+
+- Fixed left sidebar (about 232 px) with the logo, the four sections in section 2 below, and a small permissions status card at the bottom.
+- Home shows two equal quick-action cards: **Screenshot** (Full screen, Window, Region buttons) and **Screen Recording** (current mic, system audio and webcam summary, a red **Record** button and **Set up…**).
+- A **Recent** list fills the rest of Home, with thumbnail, name, type, size or duration, and date.
+- Colors, type, spacing and radii come from `08-DESIGN-SYSTEM.md`.
+
+The design exploration canvas is kept privately by the project owner (Design A, B and C). Directions B (floating toolbar plus compact recorder panel) and C (large studio preview) were not chosen as the main window. The floating quick-capture toolbar below still applies as a separate small tool.
+
 ## 2. Main application layout
 
 ### Home screen

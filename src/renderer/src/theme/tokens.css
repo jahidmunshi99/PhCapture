@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+/* Semantic tokens from 08-DESIGN-SYSTEM.md. Components use these names only. */
+:root,
+[data-theme='dark'] {
+  --bg-app: #0b1220;
+  --bg-sidebar: #0f172a;
+  --bg-surface: #151f32;
+  --bg-elevated: #1c2940;
+  --border-subtle: #26364d;
+  --text-primary: #f1f5f9;
+  --text-secondary: #a7b4c7;
+  --text-muted: #8391a8;
+  --accent: #33b6ef;
+  --accent-hover: #55c5f4;
+  --accent-pressed: #159bd5;
+  --on-accent: #0b1220;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --danger: #f87171;
+  /* Filled red buttons (Record, Stop) with white text: #ef4444 is only 3.8:1, this is 4.8:1. */
+  --record: #dc2626;
+  --focus: #7dd3fc;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-app: #f5f7fa;
+  --bg-sidebar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eef2f7;
+  --border-subtle: #e2e8f0;
+  --text-primary: #172033;
+  --text-secondary: #526176;
+  --text-muted: #5f6b7a;
+  --accent: #0679a8;
+  --accent-hover: #066d97;
+  --accent-pressed: #055a7d;
+  --on-accent: #ffffff;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #dc2626;
+  --record: #dc2626;
+  --focus: #0369a1;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-app: var(--bg-app);
+  --color-sidebar: var(--bg-sidebar);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-subtle: var(--border-subtle);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-pressed: var(--accent-pressed);
+  --color-on-accent: var(--on-accent);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-record: var(--record);
+  --color-focus: var(--focus);
+  --font-sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

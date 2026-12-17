@@ -8,7 +8,11 @@ Alternative: Apache-2.0 if explicit patent provisions are desired.
 
 The final choice must be made by the project owner before publishing. This document is not legal advice.
 
+**Decision (2026-12-17): the project owner chose MIT.** The licence text is in `LICENSE` at the repository root, and `package.json` declares `"license": "MIT"`.
+
 ## 2. FFmpeg compliance
+
+**Decision (2026-12-17): PhCapture ships its own LGPL build of FFmpeg**, built in CI from the official source without `--enable-gpl` or `--enable-nonfree`. H.264 uses the platform encoders (`h264_mf` on Windows, `h264_videotoolbox` on macOS) and AAC uses FFmpeg's own encoder. FFmpeg runs as a separate program, never linked into PhCapture. GPL builds such as the `ffmpeg-static` npm package must not be used. The build script and its exact configure flags are in `scripts/ffmpeg/`.
 
 FFmpeg licensing depends on build configuration and enabled components. Some configurations are LGPL; enabling GPL components changes the applicable obligations. Certain external libraries can add further license requirements.
 
@@ -59,3 +63,19 @@ Use a Developer Certificate of Origin (DCO) or Contributor License Agreement onl
 - [ ] No proprietary FastStone assets included.
 - [ ] Notices available in repository and packaged app.
 - [ ] Release artifacts match documented source/build process.
+
+## 8. Inventory (Phase 5, 2026-12-17)
+
+`THIRD-PARTY-NOTICES.md` lists every shipped package with its licence text; regenerate it with `npm run notices` after dependency changes. It is copied into the installers and opened from Settings › About.
+
+| Component | Licence | How it ships |
+|---|---|---|
+| Electron / Chromium | MIT / BSD-style and others | The app runtime, with its own notice files |
+| FFmpeg (own build, n9.1) | LGPL 2.1+ | Separate program in `resources/ffmpeg` |
+| electron-updater and its dependencies | MIT, ISC, BlueOak-1.0.0, Python-2.0 (argparse) | `node_modules` in `app.asar` |
+| React, React DOM, scheduler | MIT | Bundled into the pages |
+| lucide-react | ISC | Bundled into the pages |
+| @mediapipe/tasks-vision | Apache 2.0 | JavaScript bundled into the pages; WASM runtime in `resources/segmentation` |
+| MediaPipe Selfie Segmenter model | Apache 2.0 | `resources/segmentation/selfie_segmenter.tflite` |
+| axe-core | MPL 2.0 | Tests only, not shipped |
+

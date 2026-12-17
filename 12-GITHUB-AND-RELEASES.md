@@ -115,6 +115,8 @@ Store signing credentials in GitHub Actions secrets or a secure signing service.
 
 Treat auto-update as a later feature. First establish secure, signed releases and a reliable manual update path. If auto-update is added, verify artifact signatures and use a trusted release channel. Provide a way to disable update checks.
 
+**Phase 5 decision (2026-12-17, owner request):** updates were added before signing. They use only this repository's GitHub releases, download nothing without a click, can be turned off, and verify the SHA-512 from the release feed. Windows installs in the app; macOS opens the release page until builds are signed and notarised. Once signing exists (Phase 6), set `publisherName` for Windows and switch macOS to in-app updates. Releases are built by `.github/workflows/release.yml` as drafts with `SHA256SUMS.txt`.
+
 ## 10. Project health files
 
 Create:
