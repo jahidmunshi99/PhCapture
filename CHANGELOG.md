@@ -2,7 +2,7 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
-## 0.5.0-beta.1 (not released yet)
+## 0.5.0-beta.1 (2026-12-18, pre-release)
 
 First beta (roadmap Phase 5).
 
