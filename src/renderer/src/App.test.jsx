@@ -36,6 +36,7 @@ let changeListener
 let recordingListener
 let shortcutListener
 let updateListener
+let screenHelpListener
 
 beforeEach(() => {
   settings = { ...baseSettings }
@@ -101,7 +102,13 @@ beforeEach(() => {
     files: { openSaveFolder: vi.fn().mockResolvedValue({ ok: true, data: {} }) },
     permissions: {
       get: vi.fn().mockResolvedValue({ ok: true, data: { screen: 'denied', microphone: 'granted', camera: 'not-determined' } }),
-      openSettings: vi.fn().mockResolvedValue({ ok: true, data: {} })
+      openSettings: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      resetScreen: vi.fn().mockResolvedValue({ ok: true, data: { reset: true } }),
+      relaunch: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+      onScreenHelp: vi.fn((listener) => {
+        screenHelpListener = listener
+        return () => {}
+      })
     },
     capture: {
       listDisplays: vi.fn().mockResolvedValue({ ok: true, data: [{ id: 1, name: 'Built-in (main) · 3024 × 1964', primary: true }] }),
@@ -214,10 +221,36 @@ describe('App shell', () => {
 
   it('shows permission states in words and opens system settings for a denied one', async () => {
     render(<App />)
-    const denied = await screen.findByRole('button', { name: /Denied/ })
+    await screen.findByRole('button', { name: /Denied/ })
     expect(screen.getByText(/Granted/)).toBeInTheDocument()
-    await userEvent.click(denied)
+    await userEvent.click(screen.getByRole('button', { name: /Not asked/ }))
+    expect(window.phcapture.permissions.openSettings).toHaveBeenCalledWith('camera')
+  })
+
+  it('explains macOS screen access in its own window instead of only opening System Settings', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: /Denied/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Allow screen recording' })
+    expect(window.phcapture.permissions.openSettings).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Fix permission' }))
+    expect(window.phcapture.permissions.resetScreen).toHaveBeenCalled()
+    expect(await within(dialog).findByRole('status')).toHaveTextContent('Switch PhCapture on')
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Open System Settings' }))
     expect(window.phcapture.permissions.openSettings).toHaveBeenCalledWith('screen')
+    await userEvent.click(within(dialog).getByRole('button', { name: /Quit & Reopen/ }))
+    expect(window.phcapture.permissions.relaunch).toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Allow screen recording' })).not.toBeInTheDocument()
+  })
+
+  it('opens the screen access help when the main process reports missing access', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: /Denied/ })
+    act(() => screenHelpListener())
+    expect(screen.getByRole('dialog', { name: 'Allow screen recording' })).toBeInTheDocument()
   })
 
   it('navigates with the sidebar and marks the current page', async () => {

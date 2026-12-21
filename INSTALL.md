@@ -103,6 +103,18 @@ PhCapture once more, click **Done**, then go straight to Privacy & Security.
 **PhCapture 0.5.0-beta.1 closes immediately on a Mac.** That version had a bug on Macs other than the build machine.
 Download 1.0.0 or newer from the links above.
 
+**macOS keeps sending me to Privacy & Security, but PhCapture is already switched on.**
+Until PhCapture is signed with an Apple Developer ID, macOS ties the Screen Recording switch to the exact copy of the app
+you allowed. After you install a new version, the switch still looks on, but it belongs to the old copy. PhCapture shows
+an **Allow screen recording** window with a **Fix permission** button that clears the old entry. Then switch PhCapture on
+in **Screen & System Audio Recording** and choose **Quit & Reopen**. To do it by hand: select PhCapture in that list,
+remove it with **−**, add it again with **+** from Applications, then quit and reopen PhCapture. Or run this in
+**Terminal** and open PhCapture again:
+
+```bash
+tccutil reset ScreenCapture org.phcapture.app
+```
+
 **Recordings have no system sound on macOS.** System sound needs macOS 13 or newer and the
 **Screen & System Audio Recording** permission. Turn "System audio" on in the recording setup before you start.
 
@@ -167,6 +179,11 @@ PhCapture সম্পূর্ণ ফ্রি। কোনো অ্যাক�
 ```bash
 xattr -dr com.apple.quarantine /Applications/PhCapture.app
 ```
+
+**স্ক্রিন রেকর্ড হয় না, Privacy & Security-তে নিয়ে যায়, অথচ PhCapture চালু করা আছে:** নতুন ভার্সন ইনস্টল করার পর
+পুরনো অনুমতিটা পুরনো কপির সাথে থেকে যায়। PhCapture-এর **Allow screen recording** উইন্ডোতে **Fix permission** চাপুন,
+তারপর **Screen & System Audio Recording**-এ PhCapture চালু করে **Quit & Reopen** চাপুন। নিজে করতে চাইলে: তালিকায়
+PhCapture সিলেক্ট করে **−** দিয়ে মুছুন, **+** দিয়ে Applications থেকে আবার যোগ করুন, তারপর অ্যাপটি বন্ধ করে আবার খুলুন।
 
 ### আপডেট
 

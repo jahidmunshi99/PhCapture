@@ -2,6 +2,11 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+- macOS: screen recording and screenshots no longer bounce you to Privacy & Security when PhCapture already looks allowed there. This happens after installing a new version, because macOS keeps the old permission for the old copy of the app. PhCapture now checks first and shows an "Allow screen recording" window with a "Fix permission" button (clears the old entry so macOS asks again), "Open System Settings" and "Quit & Reopen". The Screen entry under Permissions in the sidebar opens the same window.
+
 ## 1.0.0 (2026-12-21)
 
 First stable release. Includes everything from 0.5.0-beta.1 plus the changes below.

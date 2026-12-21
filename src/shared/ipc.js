@@ -10,6 +10,10 @@ export const IPC = {
   openSaveFolder: 'files:open-save-folder',
   permissionsGet: 'permissions:get',
   permissionsOpenSettings: 'permissions:open-settings',
+  // macOS Screen Recording help: event to the main window, reset, restart
+  screenAccessHelp: 'permissions:screen-help',
+  screenAccessReset: 'permissions:screen-reset',
+  relaunch: 'app:relaunch',
   navigate: 'app:navigate',
   openNotices: 'app:open-notices',
   // Camera background picture (Phase 5)

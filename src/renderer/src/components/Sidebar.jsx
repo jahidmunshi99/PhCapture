@@ -11,7 +11,7 @@ export const NAV_ITEMS = [
 
 export const APP_CREATOR = 'Progive'
 
-export function Sidebar({ page, onNavigate, permissions, platform, version, updateAvailable = false }) {
+export function Sidebar({ page, onNavigate, permissions, platform, version, updateAvailable = false, onScreenHelp }) {
   return (
     <nav aria-label="Main" className="flex w-[264px] shrink-0 flex-col gap-1 border-r border-subtle bg-sidebar px-4 pb-4 pt-5">
       <div className="flex items-center gap-2.5 px-2 pb-5">
@@ -43,7 +43,7 @@ export function Sidebar({ page, onNavigate, permissions, platform, version, upda
         )
       })}
       <div className="mt-auto flex flex-col gap-3">
-        <PermissionsCard permissions={permissions} platform={platform} />
+        <PermissionsCard permissions={permissions} platform={platform} onScreenHelp={onScreenHelp} />
         <footer aria-label="About PhCapture" className="flex items-center justify-between gap-2 border-t border-subtle px-1 pt-3 text-xs">
           <span className="text-secondary">
             Version <span className="font-semibold text-primary">{version ?? '…'}</span>
