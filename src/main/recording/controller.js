@@ -13,6 +13,7 @@ import {
   validateRecordingRequest
 } from '@shared/recording.js'
 import { sanitizeAnnotations } from '@shared/annotations.js'
+import { previewRect } from '@shared/webcam.js'
 import { CaptureError, findCaptureSource } from '../capture/screenshot.js'
 import { startRegionCapture, overlayPreloadPath } from '../capture/region.js'
 import { addRecent } from '../capture/files.js'
@@ -36,6 +37,7 @@ import {
 //   main window  -> setup, finalizing progress and the result
 //   recorder     -> hidden window that captures and runs MediaRecorder; never throttled
 //   HUD          -> small always-on-top bar with timer, pause/resume, mute and stop
+//   camera       -> optional on-screen camera preview, so the user sees their face
 // The recorder streams WebM chunks here; they are appended to a session file,
 // and on stop FFmpeg turns the file into MP4 in the save folder.
 
@@ -187,6 +189,70 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     return win
   }
 
+  // ---------- on-screen camera preview ----------
+
+  // While recording with the webcam, the user cannot see the recording, so a
+  // small always-on-top window shows the camera. It sits exactly where the
+  // webcam is drawn into the recording, with the same shape, so even where the
+  // system still captures it (content protection is not honoured everywhere),
+  // the recorded webcam covers it. It never takes the mouse or the focus.
+  async function openCameraPreview(target, layout) {
+    const area = target.regionDip ?? target.display?.bounds ?? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea
+    const { x, y, size } = previewRect(layout, area)
+    const win = new BrowserWindow({
+      x,
+      y,
+      width: size,
+      height: size,
+      frame: false,
+      transparent: true,
+      backgroundColor: '#00000000',
+      hasShadow: false,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      focusable: false,
+      skipTaskbar: true,
+      show: false,
+      title: 'PhCapture camera',
+      webPreferences: {
+        preload: join(import.meta.dirname, '../preload/camera.cjs'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        backgroundThrottling: false
+      }
+    })
+    win.setAlwaysOnTop(true, 'screen-saver', 1)
+    win.setIgnoreMouseEvents(true)
+    win.setContentProtection(true)
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+    win.webContents.on('will-navigate', (event) => event.preventDefault())
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    win.on('closed', () => {
+      if (current?.cameraPreview === win) current.cameraPreview = null
+    })
+    current.cameraPreview = win
+    await loadPage(win, 'camera')
+    win.setBounds({ x, y, width: size, height: size })
+    if (current?.cameraPreview === win && current.webcamVisible) win.showInactive()
+    current?.hud?.moveTop()
+    return win
+  }
+
+  function showCameraPreview(visible) {
+    const win = current?.cameraPreview
+    if (!win || win.isDestroyed()) return
+    if (visible) {
+      win.showInactive()
+      current.hud?.moveTop()
+    } else {
+      win.hide()
+    }
+  }
+
   function closeWindow(win) {
     if (win && !win.isDestroyed()) win.destroy()
   }
@@ -255,6 +321,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     } else {
       win.showInactive()
     }
+    if (rec.cameraPreview && !rec.cameraPreview.isDestroyed()) rec.cameraPreview.moveTop()
     rec.hud?.moveTop()
     setState({})
   }
@@ -325,6 +392,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       canAnnotate: Boolean(request.annotations) && request.source.kind !== 'window',
       annotating: false,
       overlay: null,
+      cameraPreview: null,
       annotations: [],
       warnings: [],
       frame: null,
@@ -374,6 +442,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     closeWindow(rec.recorder)
     closeWindow(rec.hud)
     closeWindow(rec.overlay)
+    closeWindow(rec.cameraPreview)
     if (rec.session) {
       await closeSessionFile(rec.session)
       // Nothing was recorded yet, so nothing is worth recovering.
@@ -397,6 +466,10 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     rec.frame = { width: info.width, height: info.height }
     for (const warning of info.warnings ?? []) addWarning(warning)
     rec.hud = await openHud(rec.target)
+    // The preview shows from the countdown on, so the user can check their face before recording starts.
+    if (rec.hasWebcam && rec.request.webcam?.preview !== false) {
+      await openCameraPreview(rec.target, rec.request.webcam.layout).catch((error) => console.warn('[recording] camera preview failed', error))
+    }
     for (let n = COUNTDOWN_SECONDS; n > 0; n -= 1) {
       if (current !== rec || rec.stopping) return
       setState({ state: 'countdown', countdown: n })
@@ -436,6 +509,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
         break
       case 'webcam':
         rec.webcamVisible = Boolean(status.visible)
+        showCameraPreview(rec.webcamVisible)
         setState({})
         break
       case 'warning':
@@ -509,6 +583,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     closeWindow(rec.recorder)
     closeWindow(rec.hud)
     closeWindow(rec.overlay)
+    closeWindow(rec.cameraPreview)
     if (rec.session) {
       await closeSessionFile(rec.session)
       await removeSession(rec.session)
@@ -532,6 +607,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     rec.hud = null
     closeWindow(rec.overlay)
     rec.overlay = null
+    closeWindow(rec.cameraPreview)
+    rec.cameraPreview = null
     setState({ state: 'finalizing', progress: 0 })
     showMain()
 
@@ -768,6 +845,12 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       systemAudio: current.request.systemAudio && systemAudioSupport(process.platform, release()).available
     })
   })
+  const isCameraPreviewSender = (event) =>
+    Boolean(current?.cameraPreview) && !current.cameraPreview.isDestroyed() && event.sender === current.cameraPreview.webContents
+  handle(REC_IPC.cameraPreviewConfig, isCameraPreviewSender, () => {
+    const webcam = current.request.webcam
+    return ok({ deviceId: webcam.deviceId, layout: webcam.layout })
+  })
   handle(REC_IPC.recorderChunk, isRecorderSender, async (_event, bytes) => {
     await onChunk(bytes)
     return ok({})
@@ -812,6 +895,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     isPaused: () => state.state === 'paused',
     command,
     isRecorderContents: (webContents) => Boolean(current?.recorder) && !current.recorder.isDestroyed() && current.recorder.webContents === webContents,
+    isCameraPreviewContents: (webContents) =>
+      Boolean(current?.cameraPreview) && !current.cameraPreview.isDestroyed() && current.cameraPreview.webContents === webContents,
     // On quit, stop and save instead of losing the recording.
     stopForQuit() {
       if (!current) return false

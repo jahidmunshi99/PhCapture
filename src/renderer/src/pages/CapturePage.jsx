@@ -10,14 +10,14 @@ export function CapturePage({ capture, settings, onUpdate, recording, saveFolder
     { icon: ScrollText, title: 'Scrolling capture', text: 'Capture long pages. Experimental, in a later release.', action: null }
   ]
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Capture" subtitle="PhCapture hides itself while it captures, so it is never in your screenshot or recording." />
-      <Card title="Screen recording" bodyClassName="p-5">
+      <Card title="Screen recording" bodyClassName="p-4">
         <RecordSetup settings={settings} onUpdate={onUpdate} recording={recording} saveFolder={saveFolder} onError={onError} />
       </Card>
       <Card title="Screenshot" bodyClassName="divide-y divide-subtle">
         {modes.map(({ icon: Icon, title, text, action }) => (
-          <div key={title} className="flex items-center gap-4 px-5 py-4">
+          <div key={title} className="flex items-center gap-4 px-4 py-3.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-elevated text-secondary">
               <Icon size={20} aria-hidden="true" />
             </div>

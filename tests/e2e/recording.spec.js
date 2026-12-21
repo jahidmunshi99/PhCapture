@@ -297,6 +297,62 @@ test('composites the circular webcam into the recording (Chromium fake devices)'
   await app.close()
 })
 
+test('shows the camera on the screen while recording, and the setting turns it off', async () => {
+  test.setTimeout(120_000)
+  const { previewRect } = await import('../../src/shared/webcam.js')
+  const { app, page } = await launch({ fakeMedia: true })
+  const display = await app.evaluate(({ screen }) => ({ bounds: screen.getPrimaryDisplay().bounds, count: screen.getAllDisplays().length }))
+  test.skip(display.count > 1, 'Needs a single display.')
+
+  await page.getByRole('button', { name: 'Set up…' }).click()
+  await page.getByRole('switch', { name: 'Show webcam in recording' }).click()
+  await expect(page.getByRole('switch', { name: 'Show my camera on the screen while recording' })).toBeChecked()
+  const previewPromise = app.waitForEvent('window', (w) => w.url().includes('camera.html'))
+  await pressRecord(page)
+  const preview = await previewPromise
+  const hud = await hudWindow(app)
+  await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
+
+  // The camera plays in the preview, which sits where the webcam is in the recording and never takes the mouse.
+  await expect.poll(() => preview.evaluate(() => document.getElementById('video').videoWidth), { timeout: 15_000 }).toBeGreaterThan(0)
+  const expected = previewRect({ anchor: 'bottom-right', size: 0.24 }, display.bounds)
+  const win = await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('camera.html'))
+    return { bounds: w.getBounds(), visible: w.isVisible(), focusable: w.isFocusable(), onTop: w.isAlwaysOnTop() }
+  })
+  expect(win).toMatchObject({ visible: true, focusable: false, onTop: true })
+  expect(win.bounds).toEqual({ x: expected.x, y: expected.y, width: expected.size, height: expected.size })
+  expect(await preview.evaluate(() => getComputedStyle(document.getElementById('frame')).borderRadius)).toBe('50%')
+
+  // Hiding the webcam from the HUD hides the preview too.
+  await hud.getByRole('button', { name: 'Hide webcam' }).click()
+  await expect(hud.getByRole('button', { name: 'Show webcam' })).toBeVisible()
+  const hidden = () =>
+    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('camera.html'))?.isVisible())
+  await expect.poll(hidden).toBe(false)
+  await hud.getByRole('button', { name: 'Show webcam' }).click()
+  await expect.poll(hidden).toBe(true)
+
+  await hud.getByRole('button', { name: 'Stop and save' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recording saved' })).toBeVisible({ timeout: 60_000 })
+  expect(app.windows().some((w) => w.url().includes('camera.html'))).toBe(false)
+
+  // With the setting off, no preview opens.
+  await page.getByRole('dialog', { name: 'Recording saved' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('switch', { name: 'Show my camera while recording' }).click()
+  await expect(page.getByRole('switch', { name: 'Show my camera while recording' })).not.toBeChecked()
+  await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click()
+  await pressRecord(page)
+  const hud2 = await hudWindow(app)
+  await expect(hud2.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
+  await hud2.waitForTimeout(1000)
+  expect(app.windows().some((w) => w.url().includes('camera.html'))).toBe(false)
+  await hud2.getByRole('button', { name: 'Stop and save' }).click()
+  await expect(page.getByRole('dialog', { name: 'Recording saved' })).toBeVisible({ timeout: 60_000 })
+  await app.close()
+})
+
 test('draws on the screen while recording and the drawing is in the video', async () => {
   test.setTimeout(120_000)
   test.skip(!ffmpeg, 'Reading frames needs FFmpeg (set PHCAPTURE_FFMPEG).')

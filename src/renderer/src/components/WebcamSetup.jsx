@@ -213,6 +213,14 @@ export function WebcamSetup({ settings, onUpdate, busy }) {
               </option>
             ))}
           </select>
+          <div className="flex items-center gap-3 text-[13px]">
+            <span className="flex-1 text-secondary">Show my camera on the screen while recording</span>
+            <Toggle
+              label="Show my camera on the screen while recording"
+              checked={settings.webcamPreview !== false}
+              onChange={(value) => onUpdate({ webcamPreview: value })}
+            />
+          </div>
           <div className="flex flex-wrap items-start gap-5">
             <canvas
               ref={canvasRef}

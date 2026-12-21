@@ -2,6 +2,15 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### New
+- See yourself while recording: with the webcam on, a camera bubble shows your face on the screen in the same place as in the video. It can be turned off in Settings › Recording or in the webcam setup.
+- The sidebar shows the app version and its creator, Progive.
+
+### Improved
+- Wider sidebar and less padding in the main area, so pages use the window better.
+
 ## 0.5.0-beta.1 (2026-12-18, pre-release)
 
 First beta (roadmap Phase 5).

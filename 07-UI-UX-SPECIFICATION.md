@@ -15,7 +15,8 @@ Do not copy proprietary layouts, icons, names or visual assets.
 
 The project owner chose **Design A** from three explored directions. Build the main window this way:
 
-- Fixed left sidebar (about 232 px) with the logo, the four sections in section 2 below, and a small permissions status card at the bottom.
+- Fixed left sidebar (about 264 px; widened from 232 px on 2026-12-21) with the logo, the four sections in section 2 below, a small permissions status card, and at the very bottom the current version and the creator ("by Progive").
+- The main area uses compact padding (24 px sides, 20 px top) and cards up to 1180 px wide, so content gets the room.
 - Home shows two equal quick-action cards: **Screenshot** (Full screen, Window, Region buttons) and **Screen Recording** (current mic, system audio and webcam summary, a red **Record** button and **Set up…**).
 - A **Recent** list fills the rest of Home, with thumbnail, name, type, size or duration, and date.
 - Colors, type, spacing and radii come from `08-DESIGN-SYSTEM.md`.

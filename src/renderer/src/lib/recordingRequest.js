@@ -8,7 +8,12 @@ export function recordingRequest(settings, source, support) {
     microphone: settings.recordMicrophone ? { deviceId: settings.microphoneId } : null,
     systemAudio: Boolean(settings.recordSystemAudio && support?.systemAudio?.available),
     webcam: settings.webcamEnabled
-      ? { deviceId: settings.cameraId, layout: layoutFromSettings(settings), background: settings.webcamBackground ?? 'none' }
+      ? {
+          deviceId: settings.cameraId,
+          layout: layoutFromSettings(settings),
+          background: settings.webcamBackground ?? 'none',
+          preview: settings.webcamPreview !== false
+        }
       : null,
     annotations: Boolean(settings.recordAnnotations)
   }

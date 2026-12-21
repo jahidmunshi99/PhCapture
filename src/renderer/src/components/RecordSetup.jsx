@@ -14,7 +14,7 @@ const SOURCES = [
 
 function Section({ title, children }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-subtle py-5 first:pt-0 last:border-b-0 last:pb-0">
+    <div className="flex flex-col gap-3 border-b border-subtle py-4 first:pt-0 last:border-b-0 last:pb-0">
       <h3 className="m-0 text-[13px] font-semibold uppercase tracking-wide text-muted">{title}</h3>
       {children}
     </div>

@@ -13,7 +13,7 @@ function RecoveryCard({ items, onRecover, onDiscard, busy }) {
   return (
     <Card title="Interrupted recordings" bodyClassName="divide-y divide-subtle">
       {items.map((item) => (
-        <div key={item.id} className="flex items-center gap-4 px-5 py-3">
+        <div key={item.id} className="flex items-center gap-4 px-4 py-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-warning/15 text-warning">
             <LifeBuoy size={18} aria-hidden="true" />
           </span>
@@ -146,7 +146,7 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader
         title="Recordings"
         subtitle={saveFolder ? `Saved in ${saveFolder}` : undefined}
@@ -171,7 +171,7 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
       )}
       <Card bodyClassName="">
         {recording.library.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-subtle px-5 py-3">
+          <div className="flex items-center gap-2 border-b border-subtle px-4 py-3">
             <Search size={15} aria-hidden="true" className="text-muted" />
             <input
               type="search"
@@ -200,7 +200,7 @@ export function RecordingsPage({ saveFolder, onOpenSaveFolder, recording, onErro
               return (
                 <li
                   key={item.path}
-                  className={`grid grid-cols-[40px_minmax(160px,1fr)_auto] items-center gap-4 border-b border-subtle px-5 py-3 last:border-b-0 ${item.missing ? 'opacity-60' : ''}`}
+                  className={`grid grid-cols-[40px_minmax(160px,1fr)_auto] items-center gap-4 border-b border-subtle px-4 py-3 last:border-b-0 ${item.missing ? 'opacity-60' : ''}`}
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-elevated text-secondary">
                     <Icon size={18} aria-hidden="true" />

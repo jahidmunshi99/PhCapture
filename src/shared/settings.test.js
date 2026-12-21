@@ -46,7 +46,7 @@ describe('migrateSettings', () => {
 describe('recording settings', () => {
   it('adds recording defaults when upgrading version 1 settings', () => {
     const upgraded = migrateSettings({ version: 1, theme: 'light' })
-    expect(upgraded).toMatchObject({ version: 4, theme: 'light', webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
+    expect(upgraded).toMatchObject({ version: 5, theme: 'light', webcamPreview: true, webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
   })
   it('accepts valid recording choices and refuses bad ones', () => {
     expect(validateSettingsPatch({ recordingPreset: 'small', recordMicrophone: true, microphoneId: 'abc' }).ok).toBe(true)

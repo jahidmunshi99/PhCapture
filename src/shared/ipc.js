@@ -84,7 +84,8 @@ export const REC_IPC = {
   annotateContext: 'annotate:get-context',
   annotateUpdate: 'annotate:update',
   annotateDone: 'annotate:done',
-  annotateState: 'annotate:state' // event to the overlay
+  annotateState: 'annotate:state', // event to the overlay
+  cameraPreviewConfig: 'camera-preview:get-config'
 }
 
 // Commands the main window or the HUD may send while recording.

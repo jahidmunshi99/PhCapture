@@ -40,6 +40,8 @@ The webcam is a visual layer in the final recording:
 
 The webcam overlay must be composited into the recorded output, not merely shown as a floating UI window that may be excluded from capture.
 
+On-screen camera preview (added 2026-12-21): so the user can see their own face while recording, a small always-on-top, click-through, non-focusable window shows the camera from the countdown until the recording stops. It is placed exactly over the spot where the webcam is drawn in the recording, with the same shape, border and mirroring, and is excluded from capture with content protection. Where content protection is not honoured, the composited webcam covers it, so it does not show twice. It follows the HUD's Hide/Show webcam button and can be turned off in Settings › Recording or in the webcam setup (setting `webcamPreview`, on by default). It shows the plain camera; a camera background effect is applied only in the recording.
+
 ## 4. Annotation composition
 
 Annotation types:
