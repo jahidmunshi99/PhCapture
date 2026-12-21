@@ -10,8 +10,11 @@ name: Release
 #   "Create the draft release" ticked: same as a tag, for the version in
 #   package.json. GitHub creates the tag when the draft is published.
 #
+# The release notes come from the version's section in CHANGELOG.md plus download
+# and install help (scripts/release-notes.mjs), so write the CHANGELOG first.
+#
 # Builds are not code-signed yet (12-GITHUB-AND-RELEASES.md §7): Windows shows
-# a SmartScreen warning and macOS needs right-click > Open the first time.
+# a SmartScreen warning and macOS needs Open Anyway in Privacy & Security.
 
 on:
   push:
@@ -146,19 +149,34 @@ jobs:
           gh run download ${{ github.run_id }} --repo "$GITHUB_REPOSITORY" --pattern 'installer-*' --dir downloaded
           mkdir release
           find downloaded -type f -exec mv {} release/ \;
+      - name: Fixed download names
+        # A copy of each installer without the version in its name, so the README's
+        # releases/latest/download/<name> links always give the newest version.
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          node scripts/release-notes.mjs downloads "${TAG#v}" | while read -r built name; do
+            test -f "release/$built" || { echo "::error::release/$built is missing"; exit 1; }
+            cp "release/$built" "release/$name"
+          done
       - name: Checksums
         working-directory: release
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Release notes (from CHANGELOG.md)
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: node scripts/release-notes.mjs notes "${TAG#v}" > release-notes.md
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          prerelease=""
-          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          # Betas are published as the Latest release (not a pre-release) until 1.0,
+          # because GitHub's releases/latest, which the README's download buttons use,
+          # skips pre-releases. The title still says beta.
           # --target matters only when the tag does not exist yet (Run workflow):
           # GitHub then creates the tag on this commit when the draft is published.
-          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --draft $prerelease \
+          gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --draft --latest \
             --target "$GITHUB_SHA" \
             --title "PhCapture ${TAG#v}" \
-            --notes "Draft created by the release workflow. Add the release notes (see 12-GITHUB-AND-RELEASES.md §6) before publishing. These builds are not code-signed."
+            --notes-file release-notes.md

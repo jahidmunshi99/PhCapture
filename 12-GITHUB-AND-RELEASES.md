@@ -99,6 +99,15 @@ Release notes should include:
 - Installation instructions.
 - Upgrade notes.
 
+**How PhCapture releases are made (since 0.5.0-beta.2):**
+- `scripts/release-notes.mjs` writes the notes from the version's `CHANGELOG.md` section, then adds download links,
+  install steps for the unsigned builds, update notes and a checksum note. A missing CHANGELOG section stops the release.
+- Each release also carries copies of the three installers under fixed names without the version:
+  `PhCapture-Setup-Windows-x64.exe`, `PhCapture-macOS-Apple-Silicon.dmg`, `PhCapture-macOS-Intel.dmg`.
+  The README and `INSTALL.md` link to `releases/latest/download/<name>`, so their buttons always give the newest version.
+- GitHub's "latest release" skips pre-releases, so until 1.0 betas are published as **Latest** (not pre-release).
+  The version and title still say beta. The in-app updater is not affected: beta builds follow beta versions either way.
+
 ## 7. Distribution formats
 
 Choose and test appropriate packages:

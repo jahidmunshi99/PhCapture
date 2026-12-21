@@ -1,7 +1,7 @@
 # Phase 5 — Beta status
 
 **Date:** 2026-12-17
-**Version:** 0.5.0-beta.1 (not released; a release needs a version tag, see below)
+**Version:** 0.5.0-beta.1, released as a pre-release on 2026-12-18 (0.5.0-beta.2 fixes a macOS launch crash)
 **Status:** Implemented and tested automatically. Real-machine checks on Windows and macOS are still to do (listed at the end).
 
 ## What was added
