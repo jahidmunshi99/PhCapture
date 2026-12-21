@@ -72,6 +72,14 @@ body,
   height: 100%;
 }
 
+/* Only the main area scrolls. The window itself never scrolls, and macOS's
+   elastic bounce must not show empty space past the end of a page. */
+html,
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   background: var(--bg-app);
