@@ -31,7 +31,7 @@ system sound and a round webcam bubble. Everything stays on your computer.
 </div>
 
 > [!NOTE]
-> PhCapture is in **beta**. The installers are not code-signed yet, so Windows and macOS show a one-time warning
+> PhCapture **1.0** is out. The installers are not code-signed yet, so Windows and macOS show a one-time warning
 > the first time you open the app. It takes about 30 seconds to get past; [INSTALL.md](INSTALL.md) shows how.
 
 ## Features
@@ -92,7 +92,7 @@ The links always download the newest version. Not sure which Mac you have? Apple
 You only do this once. Problems, permissions, updating and uninstalling are covered in **[INSTALL.md](INSTALL.md)**.
 
 > [!TIP]
-> **Why the warning?** Code-signing certificates cost money every year, so beta builds are not signed yet.
+> **Why the warning?** Code-signing certificates cost money every year, so PhCapture builds are not signed yet.
 > The app is built in public by [GitHub Actions](https://github.com/jahidmunshi99/PhCapture/actions/workflows/release.yml)
 > from the code in this repository, and every release lists SHA-256 checksums so you can check your download.
 
@@ -109,13 +109,13 @@ A Linux build is not offered yet.
 
 ## Status
 
-PhCapture is in **public beta** (0.5). All main features are in place and tested automatically on Windows, macOS and Linux
-on every change. Tests on many real computers are still going on, so please
+PhCapture **1.0** is the first stable release. All main features are in place and tested automatically on Windows, macOS and Linux
+on every change. Testing on more real computers continues, so please
 [report anything that goes wrong](https://github.com/jahidmunshi99/PhCapture/issues/new/choose).
 
 | Done | Next |
 |---|---|
-| Screenshots and editor, screen recording with audio, webcam bubble and backgrounds, drawing while recording, shortcuts, library and export, installers, update check | Signed and notarised installers, in-app updates on macOS, longer real-machine testing, version 1.0 |
+| Screenshots and editor, screen recording with audio, webcam bubble and backgrounds, drawing while recording, shortcuts, library and export, installers, update check | Signed and notarised installers, in-app updates on macOS, longer real-machine testing |
 
 See what changed in each version in the **[CHANGELOG](CHANGELOG.md)** and the plan in the **[roadmap](10-ROADMAP.md)**.
 

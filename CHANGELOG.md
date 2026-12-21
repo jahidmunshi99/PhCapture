@@ -2,7 +2,9 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
-## 0.5.0-beta.2 (unreleased)
+## 1.0.0 (2026-12-21)
+
+First stable release. Includes everything from 0.5.0-beta.1 plus the changes below.
 
 ### New
 - See yourself while recording: with the webcam on, a camera bubble shows your face on the screen in the same place as in the video. It can be turned off in Settings › Recording or in the webcam setup.

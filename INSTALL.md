@@ -101,7 +101,7 @@ This removes the "downloaded from the internet" mark from PhCapture only. Then o
 PhCapture once more, click **Done**, then go straight to Privacy & Security.
 
 **PhCapture 0.5.0-beta.1 closes immediately on a Mac.** That version had a bug on Macs other than the build machine.
-Download the newest version from the links above.
+Download 1.0.0 or newer from the links above.
 
 **Recordings have no system sound on macOS.** System sound needs macOS 13 or newer and the
 **Screen & System Audio Recording** permission. Turn "System audio" on in the recording setup before you start.

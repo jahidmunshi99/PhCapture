@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-PhCapture is in beta. Security fixes go into the latest release only.
+Security fixes go into the latest release only.
 
 | Version | Supported |
 |---|---|
-| Latest 0.x beta | Yes |
+| Latest 1.x release | Yes |
 | Older builds | No |
 
 ## Reporting a vulnerability

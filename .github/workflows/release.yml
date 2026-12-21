@@ -171,9 +171,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          # Betas are published as the Latest release (not a pre-release) until 1.0,
-          # because GitHub's releases/latest, which the README's download buttons use,
-          # skips pre-releases. The title still says beta.
+          # Published as the Latest release (not a pre-release), because GitHub's
+          # releases/latest, which the README's download buttons use, skips pre-releases.
           # --target matters only when the tag does not exist yet (Run workflow):
           # GitHub then creates the tag on this commit when the draft is published.
           gh release create "$TAG" release/* --repo "$GITHUB_REPOSITORY" --draft --latest \
