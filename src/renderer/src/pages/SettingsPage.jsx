@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { FolderOpen, RotateCcw } from 'lucide-react'
 import { Button, Card, PageHeader, SegmentedControl, SettingsRow, Toggle } from '../components/ui.jsx'
 import { ShortcutsCard } from '../components/ShortcutsCard.jsx'
-import { UpdatesCard, useUpdates } from '../components/UpdatesCard.jsx'
+import { UpdateNotice, UpdatesCard } from '../components/UpdatesCard.jsx'
 import { DiagnosticsCard } from '../components/DiagnosticsCard.jsx'
 
 const THEME_OPTIONS = [
@@ -15,14 +16,21 @@ const FORMAT_OPTIONS = [
   { value: 'jpeg', label: 'JPEG' }
 ]
 
-export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onResetFolder, onOpenSaveFolder, appInfo }) {
-  const updates = useUpdates()
+export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onResetFolder, onOpenSaveFolder, appInfo, updates }) {
+  const [notesOpen, setNotesOpen] = useState(false)
   if (!settings) return <p className="text-secondary">Loading settings…</p>
   const platformName = appInfo?.platform === 'darwin' ? 'macOS' : appInfo?.platform === 'win32' ? 'Windows' : appInfo?.platform
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title="Settings" />
+      <UpdateNotice
+        updates={updates}
+        onShowDetails={() => {
+          setNotesOpen(true)
+          document.getElementById('updates')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+        }}
+      />
       {error && (
         <p role="alert" className="m-0 rounded-lg bg-danger/10 px-4 py-3 text-[13px] text-danger">
           ✕ {error}
@@ -78,7 +86,7 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
 
       <ShortcutsCard shortcuts={settings.shortcuts} platform={appInfo?.platform} onUpdate={onUpdate} />
 
-      <UpdatesCard settings={settings} onUpdate={onUpdate} updates={updates} />
+      <UpdatesCard settings={settings} onUpdate={onUpdate} updates={updates} detailsOpen={notesOpen} />
 
       <DiagnosticsCard />
 

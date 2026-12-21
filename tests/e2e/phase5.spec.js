@@ -92,11 +92,13 @@ test('finds a new version from the release feed', async () => {
     await page.getByRole('button', { name: /Settings/ }).click()
     await expect(page.getByRole('switch', { name: 'Check for updates automatically' })).toBeChecked()
     await page.getByRole('button', { name: /Check now/ }).click()
-    await expect(page.getByText(/PhCapture 9\.9\.9 is available/)).toBeVisible({ timeout: 20_000 })
-    await page.getByText('What’s new in 9.9.9').click()
-    await expect(page.getByText('• Camera backgrounds')).toBeVisible()
+    const notice = page.getByRole('region', { name: 'Update available' })
+    await expect(notice.getByText(/PhCapture 9\.9\.9 is available/)).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('button', { name: 'Settings, update available' })).toBeVisible()
     const expected = process.platform === 'win32' ? /Download update/ : /Open download page/
-    await expect(page.getByRole('button', { name: expected })).toBeVisible()
+    await expect(notice.getByRole('button', { name: expected })).toBeVisible()
+    await notice.getByRole('button', { name: 'What’s new' }).click()
+    await expect(page.getByText('• Camera backgrounds')).toBeVisible()
     await app.close()
   } finally {
     feed.server.close()

@@ -38,6 +38,8 @@ publish:
     releaseType: draft
 artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 win:
+  # App icons are built from assets/brand/phcapture-icon.svg by scripts/brand-icons.mjs.
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64]
@@ -45,6 +47,7 @@ nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
 mac:
+  icon: build/icon-mac.png
   target:
     - target: dmg
       arch: [arm64, x64]

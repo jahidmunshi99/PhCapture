@@ -7,6 +7,8 @@ All notable changes to PhCapture. Versions follow [semantic versioning](https://
 ### New
 - See yourself while recording: with the webcam on, a camera bubble shows your face on the screen in the same place as in the video. It can be turned off in Settings › Recording or in the webcam setup.
 - The sidebar shows the app version and its creator, Progive.
+- New PhCapture logo and app icon on Windows and macOS (a "P" inside capture corners, in the PhNest purple).
+- When a new version is out, Settings shows it: an "Update" badge on Settings in the sidebar and a notice at the top of Settings with "What's new" and the update button (Windows downloads and installs in the app; macOS opens the download page until builds are signed).
 
 ### Improved
 - Wider sidebar and less padding in the main area, so pages use the window better.

@@ -132,6 +132,16 @@ Do not use emoji as production interface icons.
 
 Create an original geometric mark combining a capture frame and a small recording dot or lens. It must remain legible at 16×16, 32×32, 128×128 and store-icon sizes. Provide monochrome and full-color variants. Avoid resembling FastStone, OBS or other existing product marks.
 
+**Chosen logo (option A "Viewfinder", approved by the owner on 2026-12-21):** a white "P" inside four capture corners with a small recording dot, on a rounded purple tile. Colours follow the owner's PhNest app: tile gradient `#2E1247` → `#5B1F7E` (top left to bottom right), corners and dot lavender `#C9A5F0`, letter white. The logo keeps these brand colours in both themes; the app's own interface accent is unchanged.
+
+| File | Use |
+|---|---|
+| `assets/brand/phcapture-icon.svg` | App icon source (no name) |
+| `assets/brand/phcapture-logo.svg` | Logo with the name "PhCapture", for the README and website |
+| `assets/brand/phcapture-mark-mono.svg` | One-colour mark (`currentColor`) |
+| `build/icon.ico`, `build/icon-mac.png`, `build/icon.png` | Windows, macOS (inset to Apple's icon grid) and Linux icons, made by `node scripts/brand-icons.mjs` |
+| `src/renderer/src/components/Logo.jsx` | The same icon in the sidebar |
+
 ## 9. Implementation notes (Phase 1, 2026-12-16)
 
 Tokens live in `src/renderer/src/theme/tokens.css` as CSS variables, switched with `data-theme` on `<html>`, and are exposed to Tailwind as `bg-surface`, `text-secondary`, `border-subtle` and so on.

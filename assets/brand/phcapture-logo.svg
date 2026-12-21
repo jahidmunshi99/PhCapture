@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<!-- PhCapture logo with the name, for the README and the website. The app icon is phcapture-icon.svg. -->
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2E1247"/><stop offset="1" stop-color="#5B1F7E"/></linearGradient></defs>
+<rect width="1024" height="1024" rx="228" fill="url(#g)"/>
+<g transform="translate(512 440) scale(1.22) translate(-512 -512)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g stroke="#C9A5F0" stroke-width="36">
+<path d="M300 380V320Q300 300 320 300H380"/><path d="M644 300H704Q724 300 724 320V380"/>
+<path d="M724 644V704Q724 724 704 724H644"/><path d="M380 724H320Q300 724 300 704V644"/></g>
+<path d="M442 630V394H545A72 72 0 0 1 545 538H442" stroke="#FFFFFF" stroke-width="50"/>
+<circle cx="622" cy="622" r="26" fill="#C9A5F0" stroke="none"/></g>
+<text x="512" y="850" text-anchor="middle" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="700" font-size="96" fill="#FFFFFF">PhCapture</text>
+</svg>

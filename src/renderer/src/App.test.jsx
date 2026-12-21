@@ -483,14 +483,43 @@ describe('App shell', () => {
         lastChecked: '2026-12-17T05:00:00Z'
       })
     )
-    expect(screen.getByText('PhCapture 0.5.0-beta.2 is available. You have 0.5.0-beta.1.')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Download update/ }))
+    const card = within(document.getElementById('updates'))
+    expect(card.getByText('PhCapture 0.5.0-beta.2 is available. You have 0.5.0-beta.1.')).toBeInTheDocument()
+    await userEvent.click(card.getByRole('button', { name: /Download update/ }))
     expect(window.phcapture.updates.download).toHaveBeenCalled()
     act(() => updateListener({ status: 'ready', currentVersion: '0.5.0-beta.1', version: '0.5.0-beta.2', notes: '', percent: 100, error: null, inApp: true }))
-    await userEvent.click(screen.getByRole('button', { name: /Restart and update/ }))
+    await userEvent.click(card.getByRole('button', { name: /Restart and update/ }))
     expect(window.phcapture.updates.install).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('switch', { name: 'Check for updates automatically' }))
     expect(window.phcapture.settings.update).toHaveBeenCalledWith({ checkForUpdates: false })
+  })
+
+  it('shows a new version in the sidebar and at the top of Settings', async () => {
+    render(<App />)
+    await screen.findByRole('button', { name: 'Settings' })
+    act(() =>
+      updateListener({
+        status: 'available',
+        currentVersion: '0.5.0-beta.2',
+        version: '0.5.0-beta.3',
+        notes: '• New logo',
+        percent: 0,
+        error: null,
+        inApp: false,
+        releaseUrl: 'https://github.com/jahidmunshi99/PhCapture/releases/tag/v0.5.0-beta.3',
+        lastChecked: '2026-12-21T05:00:00Z'
+      })
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Settings, update available' }))
+    const notice = within(screen.getByRole('region', { name: 'Update available' }))
+    expect(notice.getByText('PhCapture 0.5.0-beta.3 is available. You have 0.5.0-beta.2.')).toBeInTheDocument()
+    await userEvent.click(notice.getByRole('button', { name: /Open download page/ }))
+    expect(window.phcapture.updates.download).toHaveBeenCalled()
+    await userEvent.click(notice.getByRole('button', { name: 'What’s new' }))
+    expect(screen.getByText('• New logo')).toBeVisible()
+    act(() => updateListener({ status: 'up-to-date', currentVersion: '0.5.0-beta.3', version: null, notes: '', percent: 0, error: null, inApp: false }))
+    expect(screen.queryByRole('region', { name: 'Update available' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument()
   })
 
   it('turns drawing off for window recordings', async () => {
