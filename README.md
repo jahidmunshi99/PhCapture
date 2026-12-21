@@ -1,90 +1,179 @@
-# PhCapture — Project Documentation
+<div align="center">
 
-> **Working title:** PhCapture  
-> **Product:** Open-source screen capture, screenshot, and screen recording suite for Windows and macOS.  
-> **Status:** Phase 5 (beta, 0.5.0-beta.1) done in development: screenshots, screen recording, webcam overlay with background effects, drawing while recording, global shortcuts, export presets, in-app updates and Windows/macOS installers. Automated tests run on Windows, macOS and Linux; real-device testing is still to do. The first beta, [0.5.0-beta.1](https://github.com/jahidmunshi99/PhCapture/releases/tag/v0.5.0-beta.1), is out as a pre-release (builds are not code-signed yet). Licence: MIT.
+<img src="docs/images/logo.svg" width="88" height="88" alt="PhCapture logo">
 
-PhCapture aims to combine the quick-capture workflow of FastStone Capture with a modern screen recorder: screen/window/region capture, microphone and system audio, circular webcam overlay, annotations, screenshot editing, and straightforward export.
+# PhCapture
 
-## Documentation map
+**Free, open-source screenshots and screen recording for Windows and macOS.**
 
-| File | Purpose |
+Capture any screen, window or region, mark it up, and record your screen with your voice,
+system sound and a round webcam bubble. Everything stays on your computer.
+
+[![Latest release](https://img.shields.io/github/v/release/jahidmunshi99/PhCapture?include_prereleases&label=latest&color=33b6ef)](https://github.com/jahidmunshi99/PhCapture/releases)
+[![Downloads](https://img.shields.io/github/downloads/jahidmunshi99/PhCapture/total?color=33b6ef)](https://github.com/jahidmunshi99/PhCapture/releases)
+[![CI](https://github.com/jahidmunshi99/PhCapture/actions/workflows/ci.yml/badge.svg)](https://github.com/jahidmunshi99/PhCapture/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-33b6ef)](LICENSE)
+
+<br>
+
+<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-Setup-Windows-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0679A8?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="44"></a>
+&nbsp;
+<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Apple-Silicon.dmg"><img src="https://img.shields.io/badge/macOS_·_Apple_silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Apple silicon" height="44"></a>
+&nbsp;
+<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Intel.dmg"><img src="https://img.shields.io/badge/macOS_·_Intel-374151?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Intel" height="44"></a>
+
+<sub>Free · No account · No ads · No watermark &nbsp;|&nbsp; <a href="INSTALL.md">Install help</a> · <a href="https://github.com/jahidmunshi99/PhCapture/releases">All versions</a> · <a href="INSTALL.md#bangla">বাংলায় ইনস্টল গাইড</a></sub>
+
+<br><br>
+
+<img src="docs/images/home-dark.png" alt="PhCapture home screen in the dark theme" width="860">
+
+</div>
+
+> [!NOTE]
+> PhCapture is in **beta**. The installers are not code-signed yet, so Windows and macOS show a one-time warning
+> the first time you open the app. It takes about 30 seconds to get past; [INSTALL.md](INSTALL.md) shows how.
+
+## Features
+
+| | |
 |---|---|
-| `01-PRODUCT-SPEC.md` | Product vision, users, principles, scope |
-| `02-FEATURE-REQUIREMENTS.md` | Functional requirements and acceptance criteria |
-| `03-TECHNOLOGY-STACK.md` | Recommended technologies and alternatives |
-| `04-SYSTEM-ARCHITECTURE.md` | Application layers, modules, data flow |
-| `05-RECORDING-ENGINE.md` | Capture, audio, webcam, compositing and encoding |
-| `06-PLATFORM-COMPATIBILITY.md` | Windows/macOS APIs, permissions and limitations |
-| `07-UI-UX-SPECIFICATION.md` | Screens, interactions and user journeys |
-| `08-DESIGN-SYSTEM.md` | Colors, typography, spacing, components |
-| `09-SECURITY-AND-PRIVACY.md` | Privacy, security and data handling |
-| `10-ROADMAP.md` | Milestones and release phases |
-| `11-TESTING-AND-QA.md` | Test strategy and quality gates |
-| `12-GITHUB-AND-RELEASES.md` | Repository, CI, packaging and release process |
-| `13-OPEN-SOURCE-LICENSING.md` | License and third-party compliance |
-| `14-AI-IMPLEMENTATION-GUIDE.md` | Instructions for AI coding agents |
-| `15-CONTRIBUTING.md` | Contributor workflow and project conventions |
-| `16-PHCAPTURE-NAME-REVIEW.md` | Preliminary name, brand and trademark-risk review |
+| 📸 **Screenshots** | Full screen, a single window or any region you drag. Copy to the clipboard or save as PNG in one click. |
+| ✏️ **Editor** | Crop, arrows, lines, rectangles, ellipses and text in seven colours, with undo and keyboard shortcuts. |
+| 🎬 **Screen recording** | Record a display, a window or a region to MP4. Pause and resume, with a small control bar that stays out of the video. |
+| 🎙️ **Audio** | Microphone with a live level meter and mute, plus system sound (Windows 10/11, macOS 13 or newer). |
+| 🙂 **Webcam bubble** | Circle, rounded or square camera overlay. Drag it to any corner, resize it, add a border and mirror it. |
+| 🌄 **Camera background** | Blur, eight built-in backgrounds or your own picture. Runs on your computer; nothing is uploaded. |
+| 🖊️ **Draw while recording** | Pen, highlighter, arrow, shapes and text directly on the screen during a recording. |
+| 📁 **Recordings library** | Search, play, rename, move to the bin and export: MP4 1080p / 720p / 480p, GIF or audio only (M4A). |
+| ⌨️ **Global shortcuts** | Start, stop and pause recordings or take screenshots from any app. Every shortcut can be changed. |
+| 🌗 **Dark and light theme** | Dark by default, a full light theme, or follow the system. |
+| 🔄 **Updates** | Settings › Updates tells you when a new version is out. You decide when to download it. |
+| 🔒 **Private** | No account, no tracking. The only network request is the update check, and you can turn it off. |
 
-## Product principles
+<details>
+<summary><b>More screenshots</b></summary>
+<br>
 
-1. **Local-first:** recordings and screenshots remain on the user's device unless the user explicitly exports or shares them.
-2. **Fast workflow:** capture should be reachable in one or two actions, with configurable global shortcuts.
-3. **Predictable output:** show the selected screen, audio sources, output format and destination before recording.
-4. **Platform honesty:** clearly explain when an OS permission or version prevents a feature from working.
-5. **Modular architecture:** keep UI, recording orchestration, platform capture, media processing and storage separated.
-6. **Open-source by design:** publish source, build instructions, licenses, issue templates and release notes.
+| Screenshot editor | Recording setup |
+|---|---|
+| <img src="docs/images/editor-dark.png" alt="Screenshot editor with an arrow, rectangle and text" width="420"> | <img src="docs/images/record-setup.png" alt="Recording setup with screen, microphone and system audio choices" width="420"> |
+| **Webcam and background** | **Recordings library** |
+| <img src="docs/images/camera-background.png" alt="Webcam settings with the blur background" width="420"> | <img src="docs/images/recordings.png" alt="Recordings library with search and export" width="420"> |
+| **Light theme** | |
+| <img src="docs/images/home-light.png" alt="Home screen in the light theme" width="420"> | |
 
-## Recommended starting stack
+</details>
 
-- Electron desktop shell
-- React with JavaScript (avoid TypeScript for the initial implementation unless the project owner later approves it)
-- Vite build tooling
-- Tailwind CSS for styling
-- Native platform capture adapters for Windows and macOS
-- FFmpeg for media processing and export, with a compliant build configuration
-- SQLite or a small local JSON settings store for metadata and preferences
-- GitHub Actions for CI and release builds
+## Download and install
 
-Do not assume Electron's generic desktop capture APIs provide identical system-audio behavior on Windows and macOS. Follow `06-PLATFORM-COMPATIBILITY.md`.
+| Your computer | Download | Size |
+|---|---|---|
+| Windows 10 or 11 (64-bit) | [**PhCapture-Setup-Windows-x64.exe**](https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-Setup-Windows-x64.exe) | about 125 MB |
+| Mac with Apple silicon (M1, M2, M3, M4…) | [**PhCapture-macOS-Apple-Silicon.dmg**](https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Apple-Silicon.dmg) | about 125 MB |
+| Mac with an Intel processor | [**PhCapture-macOS-Intel.dmg**](https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Intel.dmg) | about 130 MB |
 
-## Important scope note
+The links always download the newest version. Not sure which Mac you have? Apple menu › **About This Mac**:
+"Chip: Apple M…" means Apple silicon, "Processor: Intel" means Intel.
 
-This is a product specification, not a claim that all features are already implemented. Features must be marked as **planned**, **in development**, **available**, or **platform-limited** in the app and release notes.
+### Windows in three steps
 
-## Reference documentation
+1. Download and run **PhCapture-Setup-Windows-x64.exe**.
+2. If a blue box says **"Windows protected your PC"**, click **More info**, then **Run anyway**.
+3. Follow the installer. PhCapture appears in the Start menu.
 
-- Electron desktop capture: https://www.electronjs.org/docs/latest/api/desktop-capturer/
-- Electron display-media session handler: https://www.electronjs.org/docs/latest/api/session
-- OBS backend design (architecture reference): https://docs.obsproject.com/backend-design
-- OBS plugin architecture: https://docs.obsproject.com/plugins
-- FFmpeg documentation: https://ffmpeg.org/documentation.html
-- Apple ScreenCaptureKit: https://developer.apple.com/documentation/screencapturekit
-- Microsoft Windows Graphics Capture: https://learn.microsoft.com/windows/uwp/audio-video-camera/screen-capture
-- Microsoft WASAPI: https://learn.microsoft.com/windows/win32/coreaudio/wasapi
-- GitHub Actions: https://docs.github.com/actions
-"# PhCapture" 
+### macOS in four steps
 
-## Development
+1. Download the DMG for your Mac, open it and drag **PhCapture** into **Applications**.
+2. Open PhCapture from Applications. macOS says it **cannot verify** the app: click **Done** (not Move to Bin).
+3. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to "PhCapture was blocked". Confirm with your password.
+4. PhCapture opens. The first time you record, allow **Screen & System Audio Recording** (and Microphone or Camera if you use them).
 
-Requirements: Node.js 22.12 or newer.
+You only do this once. Problems, permissions, updating and uninstalling are covered in **[INSTALL.md](INSTALL.md)**.
+
+> [!TIP]
+> **Why the warning?** Code-signing certificates cost money every year, so beta builds are not signed yet.
+> The app is built in public by [GitHub Actions](https://github.com/jahidmunshi99/PhCapture/actions/workflows/release.yml)
+> from the code in this repository, and every release lists SHA-256 checksums so you can check your download.
+
+## System requirements
+
+| | Windows | macOS |
+|---|---|---|
+| Version | Windows 10 or 11, 64-bit | macOS 12 Monterey or newer |
+| System sound in recordings | Yes | macOS 13 Ventura or newer |
+| Processor | Any 64-bit (x64) | Apple silicon or Intel |
+| Disk space | about 400 MB | about 400 MB |
+
+A Linux build is not offered yet.
+
+## Status
+
+PhCapture is in **public beta** (0.5). All main features are in place and tested automatically on Windows, macOS and Linux
+on every change. Tests on many real computers are still going on, so please
+[report anything that goes wrong](https://github.com/jahidmunshi99/PhCapture/issues/new/choose).
+
+| Done | Next |
+|---|---|
+| Screenshots and editor, screen recording with audio, webcam bubble and backgrounds, drawing while recording, shortcuts, library and export, installers, update check | Signed and notarised installers, in-app updates on macOS, longer real-machine testing, version 1.0 |
+
+See what changed in each version in the **[CHANGELOG](CHANGELOG.md)** and the plan in the **[roadmap](10-ROADMAP.md)**.
+
+## Help and feedback
+
+- **Something broken?** [Report a bug](https://github.com/jahidmunshi99/PhCapture/issues/new?template=bug_report.yml). Settings › Help › Diagnostic report gives you details to paste in (personal paths are hidden).
+- **An idea?** [Suggest a feature](https://github.com/jahidmunshi99/PhCapture/issues/new?template=feature_request.yml).
+- **A security problem?** Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## For developers
+
+PhCapture is built with Electron, React (JavaScript), Vite and Tailwind CSS, with an LGPL build of FFmpeg for encoding.
 
 ```bash
-npm ci            # install the exact tested versions
-npm run dev       # run the app with live reload
-npm run lint      # ESLint
-npm test          # unit and component tests (Vitest)
-npm run test:e2e  # build, then launch the real app with Playwright
+git clone https://github.com/jahidmunshi99/PhCapture.git
+cd PhCapture
+npm ci          # install the exact tested versions (Node.js 22.12 or newer)
+npm run dev     # run the app with live reload
+npm test        # unit and component tests
 ```
 
-Code layout follows `12-GITHUB-AND-RELEASES.md` §2:
+Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for the full setup, project layout, tests and pull request rules.
 
-| Folder | Contents |
+<details>
+<summary><b>Project documents</b> (product and engineering specification)</summary>
+<br>
+
+The numbered documents are the source of truth for the product, design and architecture.
+
+| Document | What it covers |
 |---|---|
-| `src/main/` | Electron main process: windows, menu, settings file, IPC handlers |
-| `src/preload/` | The only bridge to the page (`window.phcapture`), with named calls |
-| `src/renderer/` | React interface (Design A) and theme tokens |
-| `src/shared/` | Code used by both sides: IPC names, settings schema and migrations |
-| `tests/e2e/` | Launch tests that run the built app |
-| `prototypes/capture-lab/` | Phase 0 capture test app (see `docs/phase-0/feasibility-report.md`) |
+| [01 Product spec](01-PRODUCT-SPEC.md) | Vision, users, principles, scope |
+| [02 Feature requirements](02-FEATURE-REQUIREMENTS.md) | Functional requirements and acceptance criteria |
+| [03 Technology stack](03-TECHNOLOGY-STACK.md) | Technologies and why |
+| [04 System architecture](04-SYSTEM-ARCHITECTURE.md) | Layers, modules, data flow |
+| [05 Recording engine](05-RECORDING-ENGINE.md) | Capture, audio, webcam, compositing, encoding |
+| [06 Platform compatibility](06-PLATFORM-COMPATIBILITY.md) | Windows and macOS APIs, permissions, limits |
+| [07 UI/UX specification](07-UI-UX-SPECIFICATION.md) | Screens, interactions, user journeys |
+| [08 Design system](08-DESIGN-SYSTEM.md) | Colours, type, spacing, components |
+| [09 Security and privacy](09-SECURITY-AND-PRIVACY.md) | Privacy, security, data handling |
+| [10 Roadmap](10-ROADMAP.md) | Phases and progress log |
+| [11 Testing and QA](11-TESTING-AND-QA.md) | Test strategy and quality gates |
+| [12 GitHub and releases](12-GITHUB-AND-RELEASES.md) | CI, packaging, release process |
+| [13 Open-source licensing](13-OPEN-SOURCE-LICENSING.md) | Licence and third-party compliance |
+| [14 AI implementation guide](14-AI-IMPLEMENTATION-GUIDE.md) | Instructions for AI coding agents |
+| [15 Contributing (detailed)](15-CONTRIBUTING.md) | Contributor workflow and conventions |
+| [16 Name review](16-PHCAPTURE-NAME-REVIEW.md) | Name and trademark-risk review |
+
+Phase notes with test results: [Phase 0](docs/phase-0/feasibility-report.md) · [Phase 2](docs/phase-2/screenshot-mvp.md) ·
+[Phase 3](docs/phase-3/recording-mvp.md) · [Phase 4](docs/phase-4/webcam-and-annotations.md) · [Phase 5](docs/phase-5/beta.md)
+
+</details>
+
+## License
+
+PhCapture is free software under the [MIT License](LICENSE). It includes an LGPL build of FFmpeg and other open-source
+components; their licences are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and in the app under Settings › About.
+
+"PhCapture" is a working name and may change before version 1.0.
+
+<div align="center"><sub>Made by Progive and contributors.</sub></div>
