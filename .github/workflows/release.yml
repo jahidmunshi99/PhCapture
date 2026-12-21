@@ -91,6 +91,15 @@ jobs:
           chmod +x vendor/ffmpeg/darwin-*/ffmpeg
       - name: Build the installers (Apple silicon and Intel)
         run: npm run package:mac
+      - name: Check the code signature (both architectures)
+        run: |
+          for app in dist/mac-arm64/PhCapture.app dist/mac/PhCapture.app; do
+            codesign --verify --deep --strict --verbose=2 "$app"
+            # Without this entitlement an ad-hoc signed app with the hardened runtime
+            # crashes at launch on other Macs (Electron Framework refused: different Team IDs).
+            codesign -d --entitlements - --xml "$app" | grep -q com.apple.security.cs.disable-library-validation \
+              || { echo "::error::$app is missing com.apple.security.cs.disable-library-validation"; exit 1; }
+          done
       - name: Check the packaged app (Apple silicon)
         run: node tests/packaged/smoke.mjs dist/mac-arm64/PhCapture.app/Contents/MacOS/PhCapture h264_videotoolbox
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
