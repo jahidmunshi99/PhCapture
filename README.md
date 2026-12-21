@@ -42,7 +42,7 @@ system sound and a round webcam bubble. Everything stays on your computer.
 | ✏️ **Editor** | Crop, arrows, lines, rectangles, ellipses and text in seven colours, with undo and keyboard shortcuts. |
 | 🎬 **Screen recording** | Record a display, a window or a region to MP4. Pause and resume, with a small control bar that stays out of the video. |
 | 🎙️ **Audio** | Microphone with a live level meter and mute, plus system sound (Windows 10/11, macOS 13 or newer). |
-| 🙂 **Webcam bubble** | Circle, rounded or square camera overlay. Drag it to any corner, resize it, add a border and mirror it. |
+| 🙂 **Webcam bubble** | Circle, rounded or square camera overlay. Drag it to any corner, resize it, add a border and mirror it. While recording you see the bubble on screen exactly where it is in the video. |
 | 🌄 **Camera background** | Blur, eight built-in backgrounds or your own picture. Runs on your computer; nothing is uploaded. |
 | 🖊️ **Draw while recording** | Pen, highlighter, arrow, shapes and text directly on the screen during a recording. |
 | 📁 **Recordings library** | Search, play, rename, move to the bin and export: MP4 1080p / 720p / 480p, GIF or audio only (M4A). |
