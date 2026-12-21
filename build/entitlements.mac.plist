@@ -4,6 +4,12 @@
   <dict>
     <key>com.apple.security.cs.allow-jit</key>
     <true/>
+    <!-- Required while builds are ad-hoc signed (identity '-'): with the hardened
+         runtime on, library validation refuses to load Electron Framework because
+         an ad-hoc signature has no Team ID, and the app crashes at launch
+         ("different Team IDs"). Revisit when Developer ID signing arrives (Phase 6). -->
+    <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
     <key>com.apple.security.device.audio-input</key>
     <true/>
     <key>com.apple.security.device.camera</key>
