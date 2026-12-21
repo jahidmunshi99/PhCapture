@@ -2,6 +2,14 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## 0.5.0-beta.2 (unreleased)
+
+### Fixed
+- macOS: the app crashed at launch on other Macs ("Library not loaded: Electron Framework ... different Team IDs"). Ad-hoc signed builds now carry the `com.apple.security.cs.disable-library-validation` entitlement, and the release workflow fails if a macOS build is missing it.
+
+### Known issues
+- Builds are still not code-signed. On macOS 15 and later, open the app once, then allow it in System Settings › Privacy & Security › Open Anyway.
+
 ## 0.5.0-beta.1 (2026-12-18, pre-release)
 
 First beta (roadmap Phase 5).
@@ -26,6 +34,7 @@ First beta (roadmap Phase 5).
 
 ### Known issues
 - Builds are not code-signed: Windows shows a SmartScreen warning, macOS needs right-click › Open the first time.
+- macOS: this build crashes at launch on Macs other than the one that built it (fixed in 0.5.0-beta.2).
 - Real-device checks are still pending for system audio, cameras, the background effect's speed, and 30 to 60 minute recordings.
 
 ## 0.1.0 (development builds, not released)
