@@ -5,7 +5,7 @@ import { DEFAULT_WEBCAM, WEBCAM_ANCHORS, WEBCAM_BORDER_COLORS, WEBCAM_SHAPES, WE
 // Settings schema, defaults, validation and migrations.
 // Shared by the main process (which owns the file) and the renderer (for display).
 
-export const SETTINGS_VERSION = 4
+export const SETTINGS_VERSION = 5
 
 export const THEMES = ['dark', 'light', 'system']
 export const SCREENSHOT_FORMATS = ['png', 'jpeg']
@@ -35,6 +35,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   webcamBorder: DEFAULT_WEBCAM.border,
   webcamBorderColor: DEFAULT_WEBCAM.borderColor,
   webcamMirror: DEFAULT_WEBCAM.mirror,
+  // Shows the camera on the screen while recording, so you can see yourself.
+  webcamPreview: true,
   // Camera background (Phase 5). customBackground is the stored picture's file
   // name, set only by the main process after the user picks a picture.
   webcamBackground: 'none',
@@ -66,6 +68,7 @@ const RENDERER_FIELDS = {
   webcamBorder: (value) => typeof value === 'boolean',
   webcamBorderColor: (value) => WEBCAM_BORDER_COLORS.includes(value),
   webcamMirror: (value) => typeof value === 'boolean',
+  webcamPreview: (value) => typeof value === 'boolean',
   webcamBackground: (value) => CAMERA_BACKGROUNDS.includes(value),
   shortcuts: (value) => validateShortcuts(value).ok,
   checkForUpdates: (value) => typeof value === 'boolean'
@@ -87,6 +90,7 @@ const COPIED_FIELDS = [
   'webcamBorder',
   'webcamBorderColor',
   'webcamMirror',
+  'webcamPreview',
   'webcamBackground',
   'checkForUpdates'
 ]
@@ -114,7 +118,9 @@ const MIGRATIONS = {
   // Version 3 adds drawing and webcam choices; sanitize() fills their defaults.
   3: (old) => ({ ...old, version: 3 }),
   // Version 4 adds camera background, shortcuts and update checks.
-  4: (old) => ({ ...old, version: 4 })
+  4: (old) => ({ ...old, version: 4 }),
+  // Version 5 adds the on-screen camera preview while recording.
+  5: (old) => ({ ...old, version: 5 })
 }
 
 function sanitize(settings) {

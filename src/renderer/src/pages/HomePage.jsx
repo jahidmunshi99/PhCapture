@@ -35,11 +35,11 @@ export function HomePage({ onOpenSaveFolder, capture, recent, settings, recordin
   const systemOn = Boolean(settings?.recordSystemAudio && systemAudio?.available)
   const busy = !['idle', 'done', 'error'].includes(recording.state.state)
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Home" subtitle="Capture. Create. Communicate." />
 
-      <div className="grid grid-cols-2 gap-5">
-        <Card bodyClassName="flex flex-col gap-4 p-6">
+      <div className="grid grid-cols-2 gap-4">
+        <Card bodyClassName="flex flex-col gap-4 p-5">
           <div className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-accent/15 text-accent">
               <Image size={22} aria-hidden="true" />
@@ -56,7 +56,7 @@ export function HomePage({ onOpenSaveFolder, capture, recent, settings, recordin
           </div>
         </Card>
 
-        <Card bodyClassName="flex flex-col gap-4 p-6">
+        <Card bodyClassName="flex flex-col gap-4 p-5">
           <div className="flex items-center gap-3.5">
             <div className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-danger/15 text-danger">
               <Video size={22} aria-hidden="true" />

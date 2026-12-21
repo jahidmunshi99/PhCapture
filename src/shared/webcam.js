@@ -157,3 +157,27 @@ export function validateWebcamLayout(layout) {
     typeof layout.mirror === 'boolean'
   )
 }
+
+// Where the on-screen camera preview goes while recording: the same square as
+// the webcam in the recording, mapped onto the recorded area of the screen
+// (display or region bounds, in screen points). Kept at least minSize points.
+export function previewRect(layout, area, minSize = 96) {
+  const rect = webcamRect(layout, area.width, area.height)
+  const size = Math.min(Math.max(rect.size, minSize), Math.min(area.width, area.height))
+  const grow = (size - rect.size) / 2
+  return {
+    x: Math.round(area.x + Math.min(Math.max(rect.x - grow, 0), area.width - size)),
+    y: Math.round(area.y + Math.min(Math.max(rect.y - grow, 0), area.height - size)),
+    size: Math.round(size)
+  }
+}
+
+// CSS for the preview so it looks like the webcam in the recording.
+export function previewStyle(layout, size) {
+  const borderWidth = layout.border ? Math.max(1, Math.round(size * 0.025)) : 0
+  return {
+    borderRadius: layout.shape === 'circle' ? '50%' : layout.shape === 'rounded' ? `${Math.round(size * 0.18)}px` : '0',
+    border: borderWidth > 0 ? `${borderWidth}px solid ${layout.borderColor}` : 'none',
+    transform: layout.mirror ? 'scaleX(-1)' : 'none'
+  }
+}
