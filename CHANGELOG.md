@@ -2,6 +2,14 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### Fixed
+- The Capture page no longer adds empty space at the bottom of the window or a second scroll bar on smaller windows.
+
+### Improved
+- A little more breathing room around every page (32 px sides, 28 px top, 32 px bottom).
+
 ## 1.0.0 (2026-12-21)
 
 First stable release. Includes everything from 0.5.0-beta.1 plus the changes below.

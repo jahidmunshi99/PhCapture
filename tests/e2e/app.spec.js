@@ -110,3 +110,16 @@ test('remembers the theme and window size across restarts', async () => {
   expect(size).toEqual([990, 660])
   await app.close()
 })
+
+test('pages scroll inside the main area, never the whole window', async () => {
+  const { app, page } = await launch()
+  // A short window used to make hidden inputs on Capture push the document taller than the window.
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(960, 640))
+  for (const name of ['Home', 'Capture', 'Recordings', 'Settings']) {
+    await page.getByRole('navigation').getByRole('button', { name }).first().click()
+    await page.getByRole('heading', { name, level: 1 }).waitFor()
+    const sizes = await page.evaluate(() => ({ document: document.documentElement.scrollHeight, window: window.innerHeight }))
+    expect(sizes.document, `${name} page`).toBeLessThanOrEqual(sizes.window)
+  }
+  await app.close()
+})
