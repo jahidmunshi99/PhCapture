@@ -40,6 +40,9 @@ export function validateRecordingRequest(request) {
     if (webcam.background !== undefined && !CAMERA_BACKGROUNDS.includes(webcam.background)) {
       return { ok: false, error: 'The camera background is not valid.' }
     }
+    if (webcam.preview !== undefined && typeof webcam.preview !== 'boolean') {
+      return { ok: false, error: 'The on-screen camera preview must be on or off.' }
+    }
   }
   if (annotations !== undefined && typeof annotations !== 'boolean') return { ok: false, error: 'Drawing must be on or off.' }
   return { ok: true }

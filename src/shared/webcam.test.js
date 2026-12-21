@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cameraSquare, centreFromDrag, DEFAULT_WEBCAM, validateWebcamLayout, webcamRect } from './webcam.js'
+import { cameraSquare, centreFromDrag, DEFAULT_WEBCAM, previewRect, previewStyle, validateWebcamLayout, webcamRect } from './webcam.js'
 
 describe('webcamRect', () => {
   it('places the corner presets inside the safe margin', () => {
@@ -34,5 +34,30 @@ describe('camera framing and validation', () => {
     expect(validateWebcamLayout({ ...DEFAULT_WEBCAM, shape: 'star' })).toBe(false)
     expect(validateWebcamLayout({ ...DEFAULT_WEBCAM, size: 2 })).toBe(false)
     expect(validateWebcamLayout({ ...DEFAULT_WEBCAM, borderColor: '#123456' })).toBe(false)
+  })
+})
+
+describe('on-screen camera preview', () => {
+  it('sits where the webcam is drawn in the recording, in screen points', () => {
+    const area = { x: 100, y: 50, width: 1920, height: 1080 }
+    const rect = webcamRect(DEFAULT_WEBCAM, 1920, 1080)
+    expect(previewRect(DEFAULT_WEBCAM, area)).toEqual({ x: 100 + rect.x, y: 50 + rect.y, size: rect.size })
+  })
+
+  it('keeps a usable size inside small regions', () => {
+    const area = { x: 0, y: 0, width: 300, height: 200 }
+    const rect = previewRect({ ...DEFAULT_WEBCAM, size: 0.12 }, area)
+    expect(rect.size).toBe(96)
+    expect(rect.x + rect.size).toBeLessThanOrEqual(300)
+    expect(rect.y + rect.size).toBeLessThanOrEqual(200)
+  })
+
+  it('matches shape, border and mirroring', () => {
+    expect(previewStyle(DEFAULT_WEBCAM, 200)).toEqual({ borderRadius: '50%', border: '5px solid #FFFFFF', transform: 'scaleX(-1)' })
+    expect(previewStyle({ ...DEFAULT_WEBCAM, shape: 'square', border: false, mirror: false }, 200)).toEqual({
+      borderRadius: '0',
+      border: 'none',
+      transform: 'none'
+    })
   })
 })

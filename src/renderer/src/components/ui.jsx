@@ -19,11 +19,11 @@ export function Button({ variant = 'secondary', className = '', children, ...pro
   )
 }
 
-export function Card({ title, actions, children, className = '', bodyClassName = 'p-5' }) {
+export function Card({ title, actions, children, className = '', bodyClassName = 'p-4' }) {
   return (
     <section className={`rounded-[14px] border border-subtle bg-surface ${className}`}>
       {title && (
-        <div className="flex items-center justify-between border-b border-subtle px-5 py-3.5">
+        <div className="flex items-center justify-between border-b border-subtle px-4 py-3">
           <h2 className="m-0 text-[15px] font-semibold">{title}</h2>
           {actions}
         </div>

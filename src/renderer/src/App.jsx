@@ -118,9 +118,9 @@ export default function App() {
 
   return (
     <div className="flex h-full">
-      <Sidebar page={page} onNavigate={setPage} permissions={permissions} platform={appInfo?.platform} />
-      <main className="min-w-0 flex-1 overflow-y-auto px-9 py-8">
-        <div className="mx-auto flex max-w-[1040px] flex-col gap-4">
+      <Sidebar page={page} onNavigate={setPage} permissions={permissions} platform={appInfo?.platform} version={appInfo?.version} />
+      <main className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
           {notice && (
             <p role="alert" className="m-0 rounded-lg bg-warning/10 px-4 py-3 text-[13px] text-warning">
               ! {notice}

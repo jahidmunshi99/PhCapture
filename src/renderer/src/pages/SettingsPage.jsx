@@ -21,7 +21,7 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
   const platformName = appInfo?.platform === 'darwin' ? 'macOS' : appInfo?.platform === 'win32' ? 'Windows' : appInfo?.platform
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
       <PageHeader title="Settings" />
       {error && (
         <p role="alert" className="m-0 rounded-lg bg-danger/10 px-4 py-3 text-[13px] text-danger">
@@ -60,6 +60,19 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
       <Card title="General">
         <SettingsRow title="Open PhCapture when I log in" description="Off by default. Takes effect in installed builds only.">
           <Toggle label="Open PhCapture when I log in" checked={settings.launchAtLogin} onChange={(launchAtLogin) => onUpdate({ launchAtLogin })} />
+        </SettingsRow>
+      </Card>
+
+      <Card title="Recording">
+        <SettingsRow
+          title="Show my camera while recording"
+          description="When the webcam is on, a small camera bubble shows your face on the screen while you record, in the same place as in the video."
+        >
+          <Toggle
+            label="Show my camera while recording"
+            checked={settings.webcamPreview !== false}
+            onChange={(webcamPreview) => onUpdate({ webcamPreview })}
+          />
         </SettingsRow>
       </Card>
 

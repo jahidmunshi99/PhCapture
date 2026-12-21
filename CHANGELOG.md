@@ -4,6 +4,13 @@ All notable changes to PhCapture. Versions follow [semantic versioning](https://
 
 ## 0.5.0-beta.2 (unreleased)
 
+### New
+- See yourself while recording: with the webcam on, a camera bubble shows your face on the screen in the same place as in the video. It can be turned off in Settings › Recording or in the webcam setup.
+- The sidebar shows the app version and its creator, Progive.
+
+### Improved
+- Wider sidebar and less padding in the main area, so pages use the window better.
+
 ### Fixed
 - macOS: the app crashed at launch on other Macs ("Library not loaded: Electron Framework ... different Team IDs"). Ad-hoc signed builds now carry the `com.apple.security.cs.disable-library-validation` entitlement, and the release workflow fails if a macOS build is missing it.
 

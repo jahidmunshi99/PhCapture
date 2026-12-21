@@ -105,7 +105,8 @@ async function createMainWindow() {
 }
 
 // Only two capture permissions exist, and only for our own windows:
-//   media (microphone, camera)  main window (setup previews) and the hidden recorder
+//   media (microphone, camera)  main window (setup previews) and the hidden recorder;
+//                               camera only for the on-screen camera preview while recording
 //   display-capture             the hidden recorder only
 // Everything else is denied.
 function isAudioOrVideo(details) {
@@ -113,10 +114,19 @@ function isAudioOrVideo(details) {
   return Array.isArray(types) && types.length > 0 && types.every((t) => t === 'audio' || t === 'video')
 }
 
+function isVideoOnly(details) {
+  const types = details?.mediaTypes
+  return Array.isArray(types) && types.length > 0 && types.every((t) => t === 'video')
+}
+
 function allowPermission(webContents, permission, details) {
   const isMain = Boolean(mainWindow) && webContents === mainWindow.webContents
   const isRecorder = Boolean(recording?.isRecorderContents(webContents))
-  if (permission === 'media') return (isMain || isRecorder) && isAudioOrVideo(details)
+  if (permission === 'media') {
+    // The on-screen camera preview may open the camera only (no microphone).
+    if (recording?.isCameraPreviewContents(webContents)) return isVideoOnly(details)
+    return (isMain || isRecorder) && isAudioOrVideo(details)
+  }
   if (permission === 'display-capture') return isRecorder
   return false
 }

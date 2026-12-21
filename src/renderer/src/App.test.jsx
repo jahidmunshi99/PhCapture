@@ -227,6 +227,22 @@ describe('App shell', () => {
     expect(screen.getByRole('button', { name: 'Recordings' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('shows the app version and its creator at the bottom of the sidebar', async () => {
+    render(<App />)
+    const about = await screen.findByRole('contentinfo', { name: 'About PhCapture' })
+    await waitFor(() => expect(about).toHaveTextContent('Version 0.1.0'))
+    expect(about).toHaveTextContent('by Progive')
+  })
+
+  it('turns the on-screen camera preview off from Settings', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    const toggle = await screen.findByRole('switch', { name: 'Show my camera while recording' })
+    expect(toggle).toBeChecked()
+    await userEvent.click(toggle)
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ webcamPreview: false })
+  })
+
   it('switches to the light theme from Settings', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
@@ -383,7 +399,8 @@ describe('App shell', () => {
     expect(request.webcam).toEqual({
       deviceId: 'default',
       layout: { shape: 'rounded', anchor: 'top-left', x: 0.85, y: 0.8, size: 0.24, border: true, borderColor: '#FFFFFF', mirror: true },
-      background: 'ocean'
+      background: 'ocean',
+      preview: true
     })
   })
 
