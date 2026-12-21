@@ -1,7 +1,7 @@
 {
   "name": "phcapture",
   "productName": "PhCapture",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Open-source screen capture and recording app for Windows and macOS.",
   "author": "PhCapture contributors",
