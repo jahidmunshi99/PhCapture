@@ -33,6 +33,10 @@ for (const theme of ['dark', 'light']) {
 
     const problems = []
     const check = async (name) => {
+      // The saved theme is applied just after launch and colours change with a short
+      // transition; axe must read the final colours, not ones from mid-transition.
+      await page.locator(`html[data-theme="${theme}"]`).waitFor({ state: 'attached' })
+      await page.waitForFunction(() => document.getAnimations().length === 0)
       const result = await page.evaluate(async (source) => {
         if (!window.axe) (0, eval)(source)
         const r = await window.axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })

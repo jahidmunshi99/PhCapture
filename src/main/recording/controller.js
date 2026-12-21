@@ -216,6 +216,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       focusable: false,
       skipTaskbar: true,
       show: false,
+      // Without this, macOS moves a frameless window off the Dock area, away from the recorded webcam spot.
+      enableLargerThanScreen: true,
       title: 'PhCapture camera',
       webPreferences: {
         preload: join(import.meta.dirname, '../preload/camera.cjs'),
