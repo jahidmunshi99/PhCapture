@@ -18,9 +18,9 @@ system sound and a round webcam bubble. Everything stays on your computer.
 
 <a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-Setup-Windows-x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-0679A8?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows" height="44"></a>
 &nbsp;
-<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Apple-Silicon.dmg"><img src="https://img.shields.io/badge/macOS_·_Apple_silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Apple silicon" height="44"></a>
+<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Apple-Silicon.dmg"><img src="https://img.shields.io/badge/macOS_%C2%B7_Apple_silicon-111827?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Apple silicon" height="44"></a>
 &nbsp;
-<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Intel.dmg"><img src="https://img.shields.io/badge/macOS_·_Intel-374151?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Intel" height="44"></a>
+<a href="https://github.com/jahidmunshi99/PhCapture/releases/latest/download/PhCapture-macOS-Intel.dmg"><img src="https://img.shields.io/badge/macOS_%C2%B7_Intel-374151?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS, Intel" height="44"></a>
 
 <sub>Free · No account · No ads · No watermark &nbsp;|&nbsp; <a href="INSTALL.md">Install help</a> · <a href="https://github.com/jahidmunshi99/PhCapture/releases">All versions</a> · <a href="INSTALL.md#bangla">বাংলায় ইনস্টল গাইড</a></sub>
 
@@ -36,7 +36,7 @@ system sound and a round webcam bubble. Everything stays on your computer.
 
 ## Features
 
-| | |
+| Feature | What you get |
 |---|---|
 | 📸 **Screenshots** | Full screen, a single window or any region you drag. Copy to the clipboard or save as PNG in one click. |
 | ✏️ **Editor** | Crop, arrows, lines, rectangles, ellipses and text in seven colours, with undo and keyboard shortcuts. |
