@@ -16,12 +16,15 @@ All notable changes to PhCapture. Versions follow [semantic versioning](https://
 
 ### Improved
 - Wider sidebar and less padding in the main area, so pages use the window better.
+- Easier downloads: the README has a download button for Windows and each kind of Mac, and the links always give the newest version. The release notes now include download links and install steps.
+- New [INSTALL.md](https://github.com/jahidmunshi99/PhCapture/blob/main/INSTALL.md): step-by-step install for Windows and macOS, permissions, updating, uninstalling and fixes for common problems, with a Bengali section.
+- Rewritten README and CONTRIBUTING with screenshots, features, system requirements and the full development setup.
 
 ### Fixed
 - macOS: the app crashed at launch on other Macs ("Library not loaded: Electron Framework ... different Team IDs"). Ad-hoc signed builds now carry the `com.apple.security.cs.disable-library-validation` entitlement, and the release workflow fails if a macOS build is missing it.
 
 ### Known issues
-- Builds are still not code-signed. On macOS 15 and later, open the app once, then allow it in System Settings › Privacy & Security › Open Anyway.
+- Builds are still not code-signed. Windows shows "Windows protected your PC" (choose More info › Run anyway). On macOS, open the app once, then allow it in System Settings › Privacy & Security › Open Anyway. See [INSTALL.md](https://github.com/jahidmunshi99/PhCapture/blob/main/INSTALL.md).
 
 ## 0.5.0-beta.1 (2026-12-18, pre-release)
 

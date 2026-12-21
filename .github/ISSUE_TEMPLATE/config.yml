@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Help installing PhCapture
+    url: https://github.com/jahidmunshi99/PhCapture/blob/main/INSTALL.md
+    about: Windows SmartScreen, macOS "Open Anyway", permissions and common problems.
   - name: Report a security vulnerability
     url: https://github.com/jahidmunshi99/PhCapture/security/advisories/new
     about: Please report security problems privately, not in a public issue.
