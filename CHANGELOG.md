@@ -2,6 +2,12 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## Unreleased
+
+### New
+- New PhCapture logo and app icon on Windows and macOS (a "P" inside capture corners, in the PhNest purple).
+- When a new version is out, Settings shows it: an "Update" badge on Settings in the sidebar and a notice at the top of Settings with "What's new" and the update button (Windows downloads and installs in the app; macOS opens the download page until builds are signed).
+
 ## 0.5.0-beta.2 (unreleased)
 
 ### New

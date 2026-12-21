@@ -11,7 +11,7 @@ export const NAV_ITEMS = [
 
 export const APP_CREATOR = 'Progive'
 
-export function Sidebar({ page, onNavigate, permissions, platform, version }) {
+export function Sidebar({ page, onNavigate, permissions, platform, version, updateAvailable = false }) {
   return (
     <nav aria-label="Main" className="flex w-[264px] shrink-0 flex-col gap-1 border-r border-subtle bg-sidebar px-4 pb-4 pt-5">
       <div className="flex items-center gap-2.5 px-2 pb-5">
@@ -25,6 +25,7 @@ export function Sidebar({ page, onNavigate, permissions, platform, version }) {
             key={id}
             type="button"
             aria-current={active ? 'page' : undefined}
+            aria-label={id === 'settings' && updateAvailable ? `${label}, update available` : undefined}
             onClick={() => onNavigate(id)}
             className={`flex h-11 items-center gap-3 rounded-lg px-3.5 text-left text-sm transition-colors duration-150 ${
               active ? 'bg-elevated font-semibold text-primary' : 'font-medium text-secondary hover:bg-elevated/60 hover:text-primary'
@@ -32,6 +33,12 @@ export function Sidebar({ page, onNavigate, permissions, platform, version }) {
           >
             <Icon size={18} className={active ? 'text-accent' : ''} aria-hidden="true" />
             {label}
+            {id === 'settings' && updateAvailable && (
+              <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+                Update
+              </span>
+            )}
           </button>
         )
       })}
