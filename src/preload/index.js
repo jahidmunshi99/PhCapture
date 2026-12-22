@@ -12,7 +12,8 @@ contextBridge.exposeInMainWorld('phcapture', {
   app: {
     getInfo: () => ipcRenderer.invoke(IPC.appInfo),
     onNavigate: (callback) => subscribe(IPC.navigate, callback),
-    openNotices: () => ipcRenderer.invoke(IPC.openNotices)
+    openNotices: () => ipcRenderer.invoke(IPC.openNotices),
+    showWindow: () => ipcRenderer.invoke(IPC.showWindow)
   },
   settings: {
     get: () => ipcRenderer.invoke(IPC.settingsGet),
@@ -29,7 +30,8 @@ contextBridge.exposeInMainWorld('phcapture', {
     status: () => ipcRenderer.invoke(IPC.shortcutsStatus),
     setEditing: (editing) => ipcRenderer.invoke(IPC.shortcutsEditing, editing),
     onChange: (callback) => subscribe(IPC.shortcutsChanged, callback),
-    onTriggered: (callback) => subscribe(IPC.shortcutTriggered, callback)
+    onTriggered: (callback) => subscribe(IPC.shortcutTriggered, callback),
+    ready: () => ipcRenderer.invoke(IPC.shortcutsReady)
   },
   updates: {
     getState: () => ipcRenderer.invoke(IPC.updateGetState),

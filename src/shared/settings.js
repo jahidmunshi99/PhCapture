@@ -1,12 +1,12 @@
 import { CAMERA_BACKGROUNDS, CUSTOM_BACKGROUND_FILE } from './cameraBackground.js'
 import { START_DELAYS } from './recording.js'
-import { DEFAULT_SHORTCUTS, validateShortcuts } from './shortcuts.js'
+import { DEFAULT_SHORTCUTS, findDuplicate, validateShortcuts } from './shortcuts.js'
 import { DEFAULT_WEBCAM, WEBCAM_ANCHORS, WEBCAM_BORDER_COLORS, WEBCAM_SHAPES, WEBCAM_SIZE } from './webcam.js'
 
 // Settings schema, defaults, validation and migrations.
 // Shared by the main process (which owns the file) and the renderer (for display).
 
-export const SETTINGS_VERSION = 6
+export const SETTINGS_VERSION = 7
 
 export const THEMES = ['dark', 'light', 'system']
 export const SCREENSHOT_FORMATS = ['png', 'jpeg']
@@ -18,6 +18,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   screenshotFormat: 'png',
   saveFolder: null, // null means the default: Videos/PhCapture
   launchAtLogin: false,
+  // The always-on-top capture bar on the desktop.
+  showToolbar: false,
   // Recording choices are remembered between recordings.
   recordingPreset: 'balanced',
   recordMicrophone: false,
@@ -56,6 +58,7 @@ const RENDERER_FIELDS = {
   theme: (value) => THEMES.includes(value),
   screenshotFormat: (value) => SCREENSHOT_FORMATS.includes(value),
   launchAtLogin: (value) => typeof value === 'boolean',
+  showToolbar: (value) => typeof value === 'boolean',
   recordingPreset: (value) => RECORDING_PRESET_IDS.includes(value),
   recordMicrophone: (value) => typeof value === 'boolean',
   microphoneId: (value) => typeof value === 'string' && value.length > 0 && value.length <= 512,
@@ -79,6 +82,7 @@ const RENDERER_FIELDS = {
 }
 
 const COPIED_FIELDS = [
+  'showToolbar',
   'recordingPreset',
   'recordMicrophone',
   'microphoneId',
@@ -127,7 +131,9 @@ const MIGRATIONS = {
   // Version 5 adds the on-screen camera preview while recording.
   5: (old) => ({ ...old, version: 5 }),
   // Version 6 adds how a recording starts (click, or after 3 or 5 seconds).
-  6: (old) => ({ ...old, version: 6 })
+  6: (old) => ({ ...old, version: 6 }),
+  // Version 7 adds the capture bar and the color picker shortcut.
+  7: (old) => ({ ...old, version: 7 })
 }
 
 function sanitize(settings) {
@@ -144,6 +150,12 @@ function sanitize(settings) {
     const merged = { ...DEFAULT_SHORTCUTS }
     for (const id of Object.keys(DEFAULT_SHORTCUTS)) {
       if (typeof settings.shortcuts[id] === 'string') merged[id] = settings.shortcuts[id]
+    }
+    // An action added by an update must not take keys the user already gave to
+    // another action; it starts turned off instead.
+    for (const id of Object.keys(DEFAULT_SHORTCUTS)) {
+      if (typeof settings.shortcuts[id] === 'string') continue
+      if (findDuplicate(merged)?.actions.includes(id)) merged[id] = ''
     }
     clean.shortcuts = validateShortcuts(merged).ok ? merged : { ...DEFAULT_SHORTCUTS }
   }

@@ -26,7 +26,7 @@ const baseSettings = {
   webcamMirror: true,
   webcamBackground: 'none',
   customBackground: null,
-  shortcuts: { recordToggle: 'Alt+Shift+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F' },
+  shortcuts: { recordToggle: 'Alt+Shift+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F', pickColor: 'Alt+Shift+C' },
   checkForUpdates: true,
   resolvedSaveFolder: '/Users/test/Movies/PhCapture'
 }
@@ -45,7 +45,8 @@ beforeEach(() => {
   window.phcapture = {
     app: {
       getInfo: vi.fn().mockResolvedValue({ ok: true, data: { version: '0.1.0', platform: 'darwin', arch: 'arm64', electron: '45.7.0' } }),
-      onNavigate: vi.fn(() => () => {})
+      onNavigate: vi.fn(() => () => {}),
+      showWindow: vi.fn().mockResolvedValue({ ok: true, data: {} })
     },
     settings: {
       get: vi.fn(async () => ({ ok: true, data: settings })),
@@ -74,6 +75,7 @@ beforeEach(() => {
           screenshotFullScreen: { accelerator: 'Alt+Shift+F', registered: true }
         }
       }),
+      ready: vi.fn().mockResolvedValue({ ok: true, data: {} }),
       setEditing: vi.fn().mockResolvedValue({ ok: true, data: {} }),
       onChange: vi.fn(() => () => {}),
       onTriggered: vi.fn((listener) => {
@@ -479,7 +481,7 @@ describe('App shell', () => {
     await userEvent.keyboard('{Control>}{Alt>}R{/Alt}{/Control}')
     await waitFor(() =>
       expect(window.phcapture.settings.update).toHaveBeenCalledWith({
-        shortcuts: { recordToggle: 'Control+Alt+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F' }
+        shortcuts: { recordToggle: 'Control+Alt+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F', pickColor: 'Alt+Shift+C' }
       })
     )
     expect(window.phcapture.shortcuts.setEditing).toHaveBeenCalledWith(false)
@@ -492,6 +494,31 @@ describe('App shell', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Record' })).toBeEnabled())
     await shortcutListener({ action: 'screenshotRegion', displayId: '1' })
     await waitFor(() => expect(window.phcapture.capture.region).toHaveBeenCalled())
+  })
+
+  it('takes one screenshot after another from the capture bar', async () => {
+    render(<App />)
+    // Actions sent before the page is ready wait in the main process.
+    await waitFor(() => expect(window.phcapture.shortcuts.ready).toHaveBeenCalled())
+    await act(() => shortcutListener({ action: 'screenshotFullScreen', displayId: '1' }))
+    expect(await screen.findByRole('toolbar', { name: 'Editing tools' })).toBeInTheDocument()
+    // Nothing was drawn, so the next capture replaces this one.
+    await act(() => shortcutListener({ action: 'screenshotRegion', displayId: '1' }))
+    expect(window.phcapture.capture.region).toHaveBeenCalled()
+    await act(() => shortcutListener({ action: 'screenshotWindow', displayId: '1' }))
+    expect(await screen.findByRole('button', { name: /Notes/ })).toBeInTheDocument()
+  })
+
+  it('turns the capture bar on and off from Home and Settings', async () => {
+    render(<App />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Show capture bar' }))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ showToolbar: true })
+    expect(await screen.findByRole('button', { name: 'Hide capture bar' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
+    const toggle = await screen.findByRole('switch', { name: 'Show the capture bar on the desktop' })
+    expect(toggle).toBeChecked()
+    await userEvent.click(toggle)
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ showToolbar: false })
   })
 
   it('shows the diagnostic report before copying or saving it', async () => {

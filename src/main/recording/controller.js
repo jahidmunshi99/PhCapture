@@ -53,7 +53,7 @@ const fail = (code, message) => ({ ok: false, error: { code, message } })
 const BEFORE_RECORDING = ['preparing', 'ready', 'countdown']
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, readCameraBackground }) {
+export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, readCameraBackground, toolbar }) {
   let current = null // the active recording, see start()
   let state = { state: 'idle' }
   let quitting = false
@@ -84,6 +84,9 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
   function setState(patch) {
     state = { ...state, ...patch }
     const payload = publicState()
+    // The capture bar is not in recordings; the recording bar takes its place.
+    if (current || state.state === 'finalizing') toolbar.suspend('recording')
+    else toolbar.resume('recording')
     for (const win of [getMainWindow(), current?.hud]) {
       if (win && !win.isDestroyed()) win.webContents.send(REC_IPC.state, payload)
     }
@@ -414,10 +417,9 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     setState({ state: 'preparing', error: null, result: null, progress: null, countdown: null })
 
     const main = getMainWindow()
-    if (main?.isVisible()) {
-      main.hide()
-      await wait(HIDE_DELAY_MS)
-    }
+    if (main?.isVisible()) main.hide()
+    // Always wait: the capture bar was hidden just above too.
+    await wait(HIDE_DELAY_MS)
 
     try {
       const target = await resolveTarget(request)

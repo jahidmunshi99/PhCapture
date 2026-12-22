@@ -46,7 +46,9 @@ system sound and a round webcam bubble. Everything stays on your computer.
 | 🌄 **Camera background** | Blur, eight built-in backgrounds or your own picture. Runs on your computer; nothing is uploaded. |
 | 🖊️ **Draw while recording** | Pen, highlighter, arrow, shapes and text directly on the screen during a recording. |
 | 📁 **Recordings library** | Search, play, rename, move to the bin and export: MP4 1080p / 720p / 480p, GIF or audio only (M4A). |
-| ⌨️ **Global shortcuts** | Start, stop and pause recordings or take screenshots from any app. Every shortcut can be changed. |
+| 📌 **Capture bar** | An optional small bar that stays on top of every app: screenshot, record or pick a color in one click. |
+| 🎨 **Color picker** | Pick any color on the screen; its hex code is copied for you. |
+| ⌨️ **Global shortcuts** | Start, stop and pause recordings, take screenshots or pick a color from any app. Every shortcut can be changed. |
 | 🌗 **Dark and light theme** | Dark by default, a full light theme, or follow the system. |
 | 🔄 **Updates** | Settings › Updates tells you when a new version is out. You decide when to download it. |
 | 🔒 **Private** | No account, no tracking. The only network request is the update check, and you can turn it off. |

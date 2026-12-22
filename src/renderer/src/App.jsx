@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Sidebar } from './components/Sidebar.jsx'
 import { HomePage } from './pages/HomePage.jsx'
 import { CapturePage } from './pages/CapturePage.jsx'
@@ -24,6 +24,7 @@ export default function App() {
   const updates = useUpdates()
   const [notice, setNotice] = useState(null)
   const [editing, setEditing] = useState(null) // capture shown in the editor
+  const unsavedEdits = useRef(false)
   const [recent, setRecent] = useState([])
   const [screenHelp, setScreenHelp] = useState(false) // macOS Screen Recording help
 
@@ -87,21 +88,42 @@ export default function App() {
     if (!result.ok) setNotice(result.error.message)
   }, [recording, settings])
 
-  // Global shortcuts that start something (REC-12). Stop and pause while
-  // recording are handled by the main process directly.
+  // Global shortcuts and capture bar buttons that start something (REC-12, TB-02).
+  // Stop and pause while recording are handled by the main process directly.
   useEffect(
     () =>
       window.phcapture.shortcuts.onTriggered(async ({ action, displayId }) => {
-        if (editing || !settings || capture.busy) return
+        if (!settings || capture.busy) return
+        if (editing && unsavedEdits.current) {
+          // Never throw away drawings for a new capture.
+          setNotice('This screenshot has changes you have not saved. Save or copy it, or go to Home to discard them, then try again.')
+          window.phcapture.app.showWindow()
+          return
+        }
+        if (editing && ['recordToggle', 'screenshotWindow'].includes(action)) setEditing(null)
         if (action === 'screenshotRegion') capture.region()
         else if (action === 'screenshotFullScreen') capture.fullScreenOf(Number(displayId))
-        else if (action === 'recordToggle' && recording.state.state === 'idle') {
+        else if (action === 'screenshotWindow') capture.windowCapture()
+        else if (action === 'recordToggle' && ['idle', 'done', 'error'].includes(recording.state.state)) {
           const result = await recording.start(recordingRequest(settings, { kind: 'display', id: displayId }, recording.support))
-          if (!result.ok) setNotice(result.error.message)
+          if (!result.ok) {
+            setNotice(result.error.message)
+            window.phcapture.app.showWindow()
+          }
         }
       }),
     [editing, settings, capture, recording]
   )
+
+  // The capture bar can start an action before this page has loaded; it is sent once this is known.
+  const canRunActions = Boolean(settings && recording.support)
+  useEffect(() => {
+    if (canRunActions) window.phcapture.shortcuts.ready()
+  }, [canRunActions])
+
+  const onUnsavedChange = useCallback((unsaved) => {
+    unsavedEdits.current = unsaved
+  }, [])
 
   const dismissRecording = useCallback(() => {
     window.phcapture.recording.command('dismiss')
@@ -110,16 +132,27 @@ export default function App() {
 
   if (editing) {
     return (
-      <Editor
-        key={editing.captureId}
-        capture={editing}
-        format={settings?.screenshotFormat ?? 'png'}
-        onClose={() => {
-          setEditing(null)
-          setPage('home')
-        }}
-        onSaved={refreshRecent}
-      />
+      <div className="flex h-full flex-col">
+        {notice && (
+          <p role="alert" className="m-0 bg-warning/10 px-4 py-3 text-[13px] text-warning">
+            ! {notice}
+          </p>
+        )}
+        <div className="min-h-0 flex-1">
+          <Editor
+            key={editing.captureId}
+            capture={editing}
+            format={settings?.screenshotFormat ?? 'png'}
+            onClose={() => {
+              setEditing(null)
+              setPage('home')
+              setNotice(null)
+            }}
+            onSaved={refreshRecent}
+            onUnsavedChange={onUnsavedChange}
+          />
+        </div>
+      </div>
     )
   }
 
@@ -149,6 +182,7 @@ export default function App() {
               recent={recent}
               settings={settings}
               recording={recording}
+              onUpdate={update}
               onQuickRecord={quickRecord}
               onSetUpRecording={() => setPage('capture')}
             />

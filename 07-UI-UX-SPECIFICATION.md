@@ -39,9 +39,15 @@ A compact horizontal or vertical floating toolbar:
 - Region
 - Scrolling capture (when supported)
 - Screen recorder
+- Color picker
 - Settings / more
 
 Toolbar should be movable, keyboard accessible and dismissible.
+
+Implemented as the **capture bar** (owner request, 2026-12-22): horizontal, 304 × 48, follows the app theme, off by default, setting `showToolbar`. On macOS it is a panel, so it stays above full-screen apps and a click does not bring PhCapture's other windows forward. The app keeps running while the bar is shown, even with the main window closed; hiding the bar then shows the main window. Scrolling capture is not offered yet (SCR-09).
+
+### Color picker
+Windows: a frozen picture of each display with a magnifier and the live hex code; click or Enter copies, arrow keys move one pixel, Esc cancels. macOS: the system color sampler, because screen captures there use the display's own color space. A short message confirms the copied code.
 
 ### Recorder setup panel
 Sections:

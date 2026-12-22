@@ -6,7 +6,8 @@ export const SHORTCUT_ACTIONS = Object.freeze([
   { id: 'recordToggle', label: 'Start or stop recording' },
   { id: 'pauseResume', label: 'Pause or resume recording' },
   { id: 'screenshotRegion', label: 'Screenshot of a region' },
-  { id: 'screenshotFullScreen', label: 'Screenshot of the full screen' }
+  { id: 'screenshotFullScreen', label: 'Screenshot of the full screen' },
+  { id: 'pickColor', label: 'Pick a color' }
 ])
 
 // Alt (Option on macOS) + Shift + a letter: rarely used by other apps, unlike
@@ -15,7 +16,8 @@ export const DEFAULT_SHORTCUTS = Object.freeze({
   recordToggle: 'Alt+Shift+R',
   pauseResume: 'Alt+Shift+P',
   screenshotRegion: 'Alt+Shift+S',
-  screenshotFullScreen: 'Alt+Shift+F'
+  screenshotFullScreen: 'Alt+Shift+F',
+  pickColor: 'Alt+Shift+C'
 })
 
 const MODIFIERS = ['CommandOrControl', 'Control', 'Command', 'Alt', 'Shift', 'Super']

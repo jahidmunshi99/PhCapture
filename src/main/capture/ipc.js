@@ -4,7 +4,7 @@ import { CAPTURE_IPC } from '@shared/ipc.js'
 import { IMAGE_FORMATS, screenshotFileName } from '@shared/capture.js'
 import { addCapture, getCapture } from './store.js'
 import { captureDisplay, captureWindow, CaptureError, listDisplays, listWindows } from './screenshot.js'
-import { cancelRegion, confirmRegion, getOverlayContext, isOverlaySender, overlayPreloadPath, startRegionCapture } from './region.js'
+import { cancelRegion, confirmRegion, getOverlayContext, isOverlaySender, overlayPreloadPath, pickPixel, startRegionCapture } from './region.js'
 import { requireScreenAccess } from '../screen-access.js'
 import { addRecent, copyImageToClipboard, readRecent, saveScreenshot, showRecentInFolder } from './files.js'
 
@@ -14,7 +14,7 @@ const HIDE_DELAY_MS = 300
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
+export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage, toolbar }) {
   const isMainSender = (event) => {
     const main = getMainWindow()
     return Boolean(main) && event.sender === main.webContents && event.senderFrame === event.sender.mainFrame
@@ -35,18 +35,28 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
   const fromMain = (channel, handler) => handle(channel, isMainSender, handler)
   const fromOverlay = (channel, handler) => handle(channel, (event) => isOverlaySender(event.sender), handler)
 
-  // Hides PhCapture so it is not in its own screenshot.
-  async function withMainHidden(task) {
+  // Hides PhCapture's window and capture bar while task() takes a picture, so
+  // they are not in it. After a capture (or an error to read) the window comes
+  // forward; after a cancel everything goes back to how it was.
+  async function withInterfaceHidden(task) {
     const main = getMainWindow()
-    const wasVisible = Boolean(main?.isVisible())
-    if (wasVisible) {
-      main.hide()
-      await wait(HIDE_DELAY_MS)
-    }
+    const wasVisible = Boolean(main?.isVisible()) && !main.isMinimized()
+    const wasFocused = wasVisible && main.isFocused()
+    if (wasVisible) main.hide()
+    const barWasVisible = toolbar.suspend('capture')
+    let canceled = false
     try {
-      return await task()
+      if (wasVisible || barWasVisible) await wait(HIDE_DELAY_MS)
+      const result = await task()
+      canceled = Boolean(result.canceled)
+      return result
     } finally {
-      if (wasVisible && main && !main.isDestroyed()) main.show()
+      toolbar.resume('capture')
+      if (!canceled) showInMain()
+      else if (wasVisible && !main.isDestroyed()) {
+        if (wasFocused) main.show()
+        else main.showInactive()
+      }
     }
   }
 
@@ -76,7 +86,7 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
     requireScreenAccess(getMainWindow)
     const displays = listDisplays()
     const target = displays.find((d) => d.id === displayId) ?? displays.find((d) => d.primary)
-    const { image } = await withMainHidden(() => captureDisplay(target.id))
+    const { image } = await withInterfaceHidden(() => captureDisplay(target.id))
     return ok(describe(addCapture(image, { kind: 'display', title: target.name })))
   })
 
@@ -89,18 +99,8 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
 
   fromMain(CAPTURE_IPC.region, async () => {
     requireScreenAccess(getMainWindow)
-    const main = getMainWindow()
-    const wasVisible = Boolean(main?.isVisible())
-    if (wasVisible) {
-      main.hide()
-      await wait(HIDE_DELAY_MS)
-    }
-    try {
-      const result = await startRegionCapture({ preloadPath: overlayPreloadPath(), loadPage })
-      return ok(result.canceled ? { canceled: true } : { canceled: false, ...describe(result.captureId) })
-    } finally {
-      if (wasVisible) showInMain()
-    }
+    const result = await withInterfaceHidden(() => startRegionCapture({ preloadPath: overlayPreloadPath(), loadPage }))
+    return ok(result.canceled ? { canceled: true } : { canceled: false, ...describe(result.captureId) })
   })
 
   fromMain(CAPTURE_IPC.getImage, (_event, captureId) => {
@@ -153,6 +153,10 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
     const valid = selection && ['x', 'y', 'width', 'height'].every((k) => Number.isFinite(selection[k]))
     if (!valid) return fail('INVALID', 'Invalid selection.')
     confirmRegion(event.sender, selection)
+    return ok({})
+  })
+  fromOverlay(CAPTURE_IPC.overlayPickColor, (event, pixel) => {
+    pickPixel(event.sender, pixel)
     return ok({})
   })
   fromOverlay(CAPTURE_IPC.overlayCancel, () => {

@@ -52,7 +52,7 @@ function handle(channel, handler) {
   })
 }
 
-export function registerIpc(store, mainWindowGetter, { updater, shortcuts }) {
+export function registerIpc(store, mainWindowGetter, { updater, shortcuts, showWindow, onInterfaceReady }) {
   getMainWindow = mainWindowGetter
   store.onChange((settings) => {
     applySystemSettings(settings)
@@ -125,6 +125,14 @@ export function registerIpc(store, mainWindowGetter, { updater, shortcuts }) {
 
   handle(IPC.getCameraBackground, async () => ok(await readCustomBackground(store.get().customBackground)))
 
+  handle(IPC.showWindow, async () => {
+    await showWindow()
+    return ok({})
+  })
+  handle(IPC.shortcutsReady, () => {
+    onInterfaceReady()
+    return ok({})
+  })
   handle(IPC.shortcutsStatus, () => ok(shortcuts.status()))
   handle(IPC.shortcutsEditing, (_event, editing) => {
     return ok(shortcuts.setEditing(editing === true))

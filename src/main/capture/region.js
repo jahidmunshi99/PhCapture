@@ -1,6 +1,7 @@
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { selectionToPixels } from '@shared/capture.js'
+import { isPixelIn, rgbToHex } from '@shared/color.js'
 import { addCapture, getCapture, removeCapture } from './store.js'
 import { captureDisplay } from './screenshot.js'
 
@@ -9,6 +10,10 @@ import { captureDisplay } from './screenshot.js'
 
 const overlays = new Map() // webContents.id -> { win, displayId, captureId, scaleFactor }
 let pending = null // { resolve, mode }
+
+export function isRegionCaptureActive() {
+  return Boolean(pending)
+}
 
 export function isOverlaySender(webContents) {
   return overlays.has(webContents.id)
@@ -20,6 +25,16 @@ export function getOverlayContext(webContents) {
   const capture = getCapture(overlay.captureId)
   if (!capture) return null
   const size = capture.image.getSize()
+  if (pending?.mode === 'color') {
+    const { bounds } = screen.getAllDisplays().find((d) => d.id === overlay.displayId) ?? {}
+    const point = screen.getCursorScreenPoint()
+    const inside = bounds && point.x >= bounds.x && point.y >= bounds.y && point.x < bounds.x + bounds.width && point.y < bounds.y + bounds.height
+    return {
+      // Lossless, so the magnifier shows the exact colors.
+      preview: new Uint8Array(capture.image.toPNG()),
+      cursor: inside ? { x: point.x - bounds.x, y: point.y - bounds.y } : null
+    }
+  }
   return {
     // JPEG keeps the frozen preview quick to load; the crop uses the full-quality original.
     preview: new Uint8Array(capture.image.toJPEG(90)),
@@ -62,11 +77,20 @@ export function confirmRegion(webContents, selection) {
   finish({ canceled: false, captureId: id })
 }
 
+// Mode 'color': reads one pixel from the full-quality original.
+export function pickPixel(webContents, pixel) {
+  const overlay = overlays.get(webContents.id)
+  const capture = overlay && getCapture(overlay.captureId)
+  if (pending?.mode !== 'color' || !capture || !isPixelIn(pixel, capture.image.getSize())) return finish({ canceled: true })
+  const [b, g, r] = capture.image.crop({ x: pixel.x, y: pixel.y, width: 1, height: 1 }).toBitmap()
+  finish({ canceled: false, hex: rgbToHex(r, g, b) })
+}
+
 export function cancelRegion() {
   finish({ canceled: true })
 }
 
-async function openOverlay(display, captureId, { preloadPath, loadPage }) {
+async function openOverlay(display, captureId, { preloadPath, loadPage, mode }) {
   const win = new BrowserWindow({
     x: display.bounds.x,
     y: display.bounds.y,
@@ -99,7 +123,7 @@ async function openOverlay(display, captureId, { preloadPath, loadPage }) {
     // Closing one overlay (for example with the keyboard) cancels the whole region capture.
     if (pending) finish({ canceled: true })
   })
-  await loadPage(win, 'overlay')
+  await loadPage(win, mode === 'color' ? 'picker' : 'overlay')
   win.setBounds(display.bounds)
   win.show()
   return win
@@ -107,7 +131,8 @@ async function openOverlay(display, captureId, { preloadPath, loadPage }) {
 
 // Resolves with { canceled } or { canceled: false, captureId }.
 // With mode 'record' it resolves with { canceled: false, displayId, rect, imageWidth, imageHeight }
-// (rect in display pixels) instead of cropping a screenshot.
+// (rect in display pixels) instead of cropping a screenshot, and with mode 'color' with
+// { canceled: false, hex }.
 export async function startRegionCapture(options) {
   if (pending) cancelRegion()
   const displays = screen.getAllDisplays()
