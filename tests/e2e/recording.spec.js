@@ -68,6 +68,13 @@ async function hudWindow(app) {
   return existing ?? app.waitForEvent('window', (w) => w.url().includes('hud.html'))
 }
 
+// By default the recording bar waits until Start recording is pressed on it.
+async function startFromBar(app) {
+  const hud = await hudWindow(app)
+  await hud.getByRole('button', { name: 'Start recording' }).click({ timeout: 30_000 })
+  return hud
+}
+
 test.beforeEach(async () => {
   userData = await mkdtemp(join(tmpdir(), 'phcapture-rec-'))
   videosDir = await mkdtemp(join(tmpdir(), 'phcapture-rec-videos-'))
@@ -92,9 +99,13 @@ test('records the full screen, pauses, resumes and saves', async () => {
   await expect(page.getByLabel('High quality')).toBeChecked()
   await pressRecord(page)
 
+  // Nothing starts by itself: the bar is still waiting after longer than the longest countdown.
   const hud = await hudWindow(app)
-  await expect(hud.getByRole('timer')).toContainText('Starting in', { timeout: 20_000 })
-  await expect(hud.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 10_000 })
+  await expect(hud.getByText('Ready to record')).toBeVisible({ timeout: 20_000 })
+  await hud.waitForTimeout(6000)
+  await expect(hud.getByText('Ready to record')).toBeVisible()
+  await hud.getByRole('button', { name: 'Start recording' }).click()
+  await expect(hud.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 2_000 })
   // The main window hides while recording, and the HUD has no microphone button without a microphone.
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.getTitle() === 'PhCapture').isVisible())).toBe(false)
   await expect(hud.getByRole('button', { name: 'Mute microphone' })).toHaveCount(0)
@@ -169,9 +180,13 @@ test('records the microphone and can mute it (Chromium fake devices)', async () 
   await page.getByRole('button', { name: 'Set up…' }).click()
   await page.getByRole('switch', { name: 'Record microphone' }).click()
   await expect(page.getByRole('meter', { name: 'Microphone level' })).toBeVisible()
+  // This one starts by itself after 3 seconds, without a click on the bar.
+  await page.locator('label', { hasText: /^After 3 s$/ }).click()
+  await expect(page.getByLabel('After 3 s')).toBeChecked()
   await pressRecord(page)
 
   const hud = await hudWindow(app)
+  await expect(hud.getByRole('timer')).toContainText('Starting in', { timeout: 20_000 })
   await expect(hud.getByRole('button', { name: 'Mute microphone' })).toBeVisible({ timeout: 20_000 })
   await hud.waitForTimeout(1500)
   await hud.getByRole('button', { name: 'Mute microphone' }).click()
@@ -187,6 +202,28 @@ test('records the microphone and can mute it (Chromium fake devices)', async () 
     expect(info.seconds).toBeGreaterThan(2)
   }
   await app.close()
+})
+
+test('cancels from the waiting bar, and quitting while it waits closes the app', async () => {
+  test.setTimeout(90_000)
+  const { app, page } = await launch()
+  test.skip((await app.evaluate(({ screen }) => screen.getAllDisplays().length)) > 1, 'Needs a single display.')
+
+  await pressRecord(page)
+  const hud = await hudWindow(app)
+  const closed = hud.waitForEvent('close')
+  // The bar closes during the click, so do not wait for the click to be acknowledged.
+  await hud.getByRole('button', { name: 'Cancel' }).dispatchEvent('click').catch(() => {})
+  await closed
+  await expect(page.getByRole('button', { name: 'Record', exact: true })).toBeEnabled()
+  expect(existsSync(saveDir) ? await readdir(saveDir) : []).toHaveLength(0)
+  expect(await readdir(join(userData, 'recording-sessions'))).toHaveLength(0)
+
+  await pressRecord(page)
+  await expect((await hudWindow(app)).getByText('Ready to record')).toBeVisible({ timeout: 20_000 })
+  const exited = app.waitForEvent('close')
+  await app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => {})
+  await exited
 })
 
 test('records a region at the selected size', async () => {
@@ -212,7 +249,7 @@ test('records a region at the selected size', async () => {
   await overlay.mouse.up()
   await overlay.keyboard.press('Enter').catch(() => {})
 
-  const hud = await hudWindow(app)
+  const hud = await startFromBar(app)
   await expect(hud.getByRole('button', { name: 'Pause' })).toBeVisible({ timeout: 20_000 })
   await hud.waitForTimeout(2000)
   await hud.getByRole('button', { name: 'Stop and save' }).click()
@@ -275,7 +312,7 @@ test('composites the circular webcam into the recording (Chromium fake devices)'
   await expect(page.getByRole('button', { name: 'Red' })).toHaveAttribute('aria-pressed', 'true')
   await pressRecord(page)
 
-  const hud = await hudWindow(app)
+  const hud = await startFromBar(app)
   await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
   await hud.waitForTimeout(2500)
   await hud.getByRole('button', { name: 'Stop and save' }).click()
@@ -310,7 +347,7 @@ test('shows the camera on the screen while recording, and the setting turns it o
   const previewPromise = app.waitForEvent('window', (w) => w.url().includes('camera.html'))
   await pressRecord(page)
   const preview = await previewPromise
-  const hud = await hudWindow(app)
+  const hud = await startFromBar(app)
   await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
 
   // The camera plays in the preview, which sits where the webcam is in the recording and never takes the mouse.
@@ -344,7 +381,7 @@ test('shows the camera on the screen while recording, and the setting turns it o
   await expect(page.getByRole('switch', { name: 'Show my camera while recording' })).not.toBeChecked()
   await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click()
   await pressRecord(page)
-  const hud2 = await hudWindow(app)
+  const hud2 = await startFromBar(app)
   await expect(hud2.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
   await hud2.waitForTimeout(1000)
   expect(app.windows().some((w) => w.url().includes('camera.html'))).toBe(false)
@@ -367,7 +404,7 @@ test('draws on the screen while recording and the drawing is in the video', asyn
   await page.locator('label', { hasText: /^High quality$/ }).click()
   await expect(page.getByLabel('High quality')).toBeChecked()
   await pressRecord(page)
-  const hud = await hudWindow(app)
+  const hud = await startFromBar(app)
   await expect(hud.getByRole('button', { name: 'Draw on screen' })).toBeVisible({ timeout: 20_000 })
 
   const overlayPromise = app.waitForEvent('window', (w) => w.url().includes('annotate.html'))
@@ -414,7 +451,7 @@ test('replaces the camera background in the recording (on-device model)', async 
   await expect(page.getByRole('button', { name: 'Sunset' })).toHaveAttribute('aria-pressed', 'true')
   await pressRecord(page)
 
-  const hud = await hudWindow(app)
+  const hud = await startFromBar(app)
   await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 30_000 })
   await hud.waitForTimeout(3000)
   await hud.getByRole('button', { name: 'Stop and save' }).click()

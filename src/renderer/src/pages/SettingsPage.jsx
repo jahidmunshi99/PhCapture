@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FolderOpen, RotateCcw } from 'lucide-react'
+import { START_DELAY_OPTIONS } from '@shared/recording.js'
 import { Button, Card, PageHeader, SegmentedControl, SettingsRow, Toggle } from '../components/ui.jsx'
 import { ShortcutsCard } from '../components/ShortcutsCard.jsx'
 import { UpdateNotice, UpdatesCard } from '../components/UpdatesCard.jsx'
@@ -72,6 +73,17 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
       </Card>
 
       <Card title="Recording">
+        <SettingsRow
+          title="Start recording"
+          description="After you press Record, a small bar appears. Start with a click on that bar, or let it start by itself after 3 or 5 seconds."
+        >
+          <SegmentedControl
+            label="Start recording"
+            value={settings.recordStartDelay ?? 0}
+            options={START_DELAY_OPTIONS}
+            onChange={(recordStartDelay) => onUpdate({ recordStartDelay })}
+          />
+        </SettingsRow>
         <SettingsRow
           title="Show my camera while recording"
           description="When the webcam is on, a small camera bubble shows your face on the screen while you record, in the same place as in the video."

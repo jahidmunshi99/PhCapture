@@ -3,11 +3,12 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Hud } from './Hud.jsx'
 
-function setup() {
+function setup(initial = { state: 'preparing' }) {
   let push
   let pushLevels
   const api = {
     command: vi.fn().mockResolvedValue({ ok: true }),
+    getState: vi.fn().mockResolvedValue({ ok: true, data: initial }),
     onLevels: vi.fn((listener) => {
       pushLevels = listener
       return () => {}
@@ -22,10 +23,21 @@ function setup() {
 }
 
 describe('Recording HUD', () => {
+  it('waits for a click on Start, even when it opened after the state was sent', async () => {
+    const { api } = setup({ state: 'ready' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Start recording' }))
+    expect(api.command).toHaveBeenCalledWith('start')
+    expect(screen.queryByRole('button', { name: 'Stop and save' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    expect(api.command).toHaveBeenCalledWith('cancel')
+  })
+
   it('counts down and lets the user cancel before recording starts', async () => {
     const { api, push } = setup()
     push({ state: 'countdown', countdown: 3 })
     expect(screen.getByRole('timer')).toHaveTextContent('Starting in 3')
+    await userEvent.click(screen.getByRole('button', { name: 'Start now' }))
+    expect(api.command).toHaveBeenCalledWith('start')
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(api.command).toHaveBeenCalledWith('cancel')
   })

@@ -39,6 +39,7 @@ Priority labels:
 | REC-10 | Crash-safe finalization | P0 | App attempts recovery/finalization after an interrupted recording; limitations documented. |
 | REC-11 | Recording indicator | P0 | A visible indicator and stop control are available without obstructing the captured area. |
 | REC-12 | Hotkeys | P1 | Configurable start/pause/stop shortcuts with conflict detection. |
+| REC-13 | Start on click or timer | P1 | The recording bar waits for a click on Start (default), or recording starts by itself after 3 or 5 seconds. |
 
 ## C. Audio
 

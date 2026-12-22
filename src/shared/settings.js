@@ -1,11 +1,12 @@
 import { CAMERA_BACKGROUNDS, CUSTOM_BACKGROUND_FILE } from './cameraBackground.js'
+import { START_DELAYS } from './recording.js'
 import { DEFAULT_SHORTCUTS, validateShortcuts } from './shortcuts.js'
 import { DEFAULT_WEBCAM, WEBCAM_ANCHORS, WEBCAM_BORDER_COLORS, WEBCAM_SHAPES, WEBCAM_SIZE } from './webcam.js'
 
 // Settings schema, defaults, validation and migrations.
 // Shared by the main process (which owns the file) and the renderer (for display).
 
-export const SETTINGS_VERSION = 5
+export const SETTINGS_VERSION = 6
 
 export const THEMES = ['dark', 'light', 'system']
 export const SCREENSHOT_FORMATS = ['png', 'jpeg']
@@ -22,6 +23,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   recordMicrophone: false,
   microphoneId: 'default',
   recordSystemAudio: false,
+  // 0: the recording bar waits for a click on Start. 3 or 5: starts by itself after that many seconds.
+  recordStartDelay: 0,
   // Drawing on the screen while recording (full screen and region).
   recordAnnotations: true,
   // Webcam overlay (Phase 4).
@@ -57,6 +60,7 @@ const RENDERER_FIELDS = {
   recordMicrophone: (value) => typeof value === 'boolean',
   microphoneId: (value) => typeof value === 'string' && value.length > 0 && value.length <= 512,
   recordSystemAudio: (value) => typeof value === 'boolean',
+  recordStartDelay: (value) => START_DELAYS.includes(value),
   recordAnnotations: (value) => typeof value === 'boolean',
   webcamEnabled: (value) => typeof value === 'boolean',
   cameraId: (value) => typeof value === 'string' && value.length > 0 && value.length <= 512,
@@ -79,6 +83,7 @@ const COPIED_FIELDS = [
   'recordMicrophone',
   'microphoneId',
   'recordSystemAudio',
+  'recordStartDelay',
   'recordAnnotations',
   'webcamEnabled',
   'cameraId',
@@ -120,7 +125,9 @@ const MIGRATIONS = {
   // Version 4 adds camera background, shortcuts and update checks.
   4: (old) => ({ ...old, version: 4 }),
   // Version 5 adds the on-screen camera preview while recording.
-  5: (old) => ({ ...old, version: 5 })
+  5: (old) => ({ ...old, version: 5 }),
+  // Version 6 adds how a recording starts (click, or after 3 or 5 seconds).
+  6: (old) => ({ ...old, version: 6 })
 }
 
 function sanitize(settings) {

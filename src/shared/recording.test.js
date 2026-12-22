@@ -21,6 +21,10 @@ describe('validateRecordingRequest', () => {
     expect(validateRecordingRequest(good).ok).toBe(true)
     expect(validateRecordingRequest({ ...good, source: { kind: 'region' }, microphone: { deviceId: 'abc' } }).ok).toBe(true)
   })
+  it('accepts starting on a click or after 3 or 5 seconds only', () => {
+    for (const startDelay of [0, 3, 5]) expect(validateRecordingRequest({ ...good, startDelay }).ok).toBe(true)
+    for (const startDelay of [1, -3, '3', null]) expect(validateRecordingRequest({ ...good, startDelay }).ok).toBe(false)
+  })
   it('rejects unknown sources, presets and malformed audio choices', () => {
     expect(validateRecordingRequest(null).ok).toBe(false)
     expect(validateRecordingRequest({ ...good, source: { kind: 'tab', id: '1' } }).ok).toBe(false)

@@ -4,7 +4,6 @@ import { basename, join } from 'node:path'
 import { stat } from 'node:fs/promises'
 import { REC_COMMANDS, REC_IPC } from '@shared/ipc.js'
 import {
-  COUNTDOWN_SECONDS,
   RECORDING_PRESETS,
   activeDuration,
   recordingFileName,
@@ -37,7 +36,7 @@ import {
 // Runs one recording at a time (05-RECORDING-ENGINE.md):
 //   main window  -> setup, finalizing progress and the result
 //   recorder     -> hidden window that captures and runs MediaRecorder; never throttled
-//   HUD          -> small always-on-top bar with timer, pause/resume, mute and stop
+//   HUD          -> small always-on-top bar with start, timer, pause/resume, mute and stop
 //   camera       -> optional on-screen camera preview, so the user sees their face
 // The recorder streams WebM chunks here; they are appended to a session file,
 // and on stop FFmpeg turns the file into MP4 in the save folder.
@@ -50,6 +49,8 @@ const HUD_SIZE = { width: 460, height: 52 }
 
 const ok = (data) => ({ ok: true, data })
 const fail = (code, message) => ({ ok: false, error: { code, message } })
+// The recording bar is open but nothing has been recorded yet.
+const BEFORE_RECORDING = ['preparing', 'ready', 'countdown']
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, readCameraBackground }) {
@@ -160,6 +161,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       fullscreenable: false,
       skipTaskbar: true,
       show: false,
+      // macOS: the first click on the bar presses the button instead of only activating the window.
+      acceptFirstMouse: true,
       backgroundColor: '#111827',
       title: 'PhCapture recording',
       webPreferences: {
@@ -181,7 +184,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       // Closing the HUD by any means must not leave an invisible recording running.
       if (current?.hud === win) {
         current.hud = null
-        if (['countdown', 'recording', 'paused'].includes(state.state)) stop('stop')
+        if (['ready', 'countdown', 'recording', 'paused'].includes(state.state)) stop('stop')
       }
     })
     current.hud = win
@@ -405,6 +408,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       warnings: [],
       frame: null,
       stopping: null,
+      begun: false,
       readyTimer: null
     }
     setState({ state: 'preparing', error: null, result: null, progress: null, countdown: null })
@@ -474,17 +478,29 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     rec.frame = { width: info.width, height: info.height }
     for (const warning of info.warnings ?? []) addWarning(warning)
     rec.hud = await openHud(rec.target)
-    // The preview shows from the countdown on, so the user can check their face before recording starts.
+    // The preview shows as soon as the bar does, so the user can check their face before recording starts.
     if (rec.hasWebcam && rec.request.webcam?.preview !== false) {
       await openCameraPreview(rec.target, rec.request.webcam.layout).catch((error) => console.warn('[recording] camera preview failed', error))
     }
-    for (let n = COUNTDOWN_SECONDS; n > 0; n -= 1) {
-      if (current !== rec || rec.stopping) return
+    const delay = rec.request.startDelay ?? 0
+    if (delay === 0) {
+      // Waits for the Start button on the bar or the record shortcut.
+      if (current === rec && !rec.stopping) setState({ state: 'ready' })
+      return
+    }
+    for (let n = delay; n > 0; n -= 1) {
+      if (current !== rec || rec.stopping || rec.begun) return
       setState({ state: 'countdown', countdown: n })
       await wait(1000)
     }
-    if (current !== rec || rec.stopping) return
-    setState({ countdown: null })
+    if (current === rec) begin()
+  }
+
+  // Starts recording now: a click on Start, the record shortcut, or the end of the countdown.
+  function begin() {
+    const rec = current
+    if (!rec || rec.stopping || rec.begun || !['ready', 'countdown'].includes(state.state)) return
+    rec.begun = true
     sendToRecorder('start')
   }
 
@@ -499,7 +515,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
       case 'started':
         rec.segments.push({ start: now, end: null })
         updateSessionMeta(rec.session, { state: 'recording' }).catch(() => {})
-        setState({ state: 'recording' })
+        setState({ state: 'recording', countdown: null })
         break
       case 'paused': {
         const open = rec.segments.find((s) => s.end === null)
@@ -524,6 +540,10 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
         if (typeof status.message === 'string') addWarning(status.message.slice(0, 300))
         break
       case 'source-ended':
+        if (BEFORE_RECORDING.includes(state.state)) {
+          failRecording('The window or display you chose is no longer available, so nothing was recorded.')
+          break
+        }
         // The window closed or the display went away: keep what was recorded.
         addWarning('The recorded window or display is no longer available, so the recording was stopped and saved.')
         stop('stop')
@@ -532,7 +552,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
         finalize(status)
         break
       case 'error':
-        if (state.state === 'preparing') failRecording(String(status.message ?? 'The recorder could not start.').slice(0, 400))
+        if (BEFORE_RECORDING.includes(state.state)) failRecording(String(status.message ?? 'The recorder could not start.').slice(0, 400))
         else {
           addWarning(String(status.message ?? 'The recorder reported an error.').slice(0, 300))
           stop('stop')
@@ -574,7 +594,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     rec.stopping = mode // 'stop' keeps the recording, 'cancel' throws it away
     const open = rec.segments.find((s) => s.end === null)
     if (open) open.end = Date.now()
-    if (state.state === 'countdown' || state.state === 'preparing') {
+    if (BEFORE_RECORDING.includes(state.state)) {
       // Nothing recorded yet.
       cancelEverything()
       return
@@ -598,7 +618,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     }
     current = null
     setState({ state: 'idle', countdown: null })
-    showMain()
+    if (quitting) app.quit()
+    else showMain()
   }
 
   async function finalize(status) {
@@ -757,7 +778,8 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
   function command(cmd) {
     if (!REC_COMMANDS.includes(cmd)) return fail('INVALID', 'Unknown command.')
     if (!current) return fail('IDLE', 'Nothing is being recorded.')
-    if (cmd === 'stop' || cmd === 'cancel') stop(cmd)
+    if (cmd === 'start') begin()
+    else if (cmd === 'stop' || cmd === 'cancel') stop(cmd)
     else if (cmd === 'pause' && state.state === 'recording') sendToRecorder('pause')
     else if (cmd === 'resume' && state.state === 'paused') sendToRecorder('resume')
     else if (cmd === 'mute' || cmd === 'unmute') sendToRecorder('mute', cmd === 'mute')
@@ -798,6 +820,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     return command(cmd)
   })
   handle(REC_IPC.hudCommand, isHudSender, (_event, cmd) => command(cmd))
+  handle(REC_IPC.hudGetState, isHudSender, () => ok(publicState()))
 
   const library = createLibrary({
     isBusy: () => Boolean(current),
@@ -901,6 +924,7 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
   return {
     isRecording: () => Boolean(current),
     isPaused: () => state.state === 'paused',
+    isWaitingToStart: () => state.state === 'ready',
     command,
     isRecorderContents: (webContents) => Boolean(current?.recorder) && !current.recorder.isDestroyed() && current.recorder.webContents === webContents,
     isCameraPreviewContents: (webContents) =>
