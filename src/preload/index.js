@@ -48,7 +48,10 @@ contextBridge.exposeInMainWorld('phcapture', {
   },
   permissions: {
     get: () => ipcRenderer.invoke(IPC.permissionsGet),
-    openSettings: (kind) => ipcRenderer.invoke(IPC.permissionsOpenSettings, kind)
+    openSettings: (kind) => ipcRenderer.invoke(IPC.permissionsOpenSettings, kind),
+    resetScreen: () => ipcRenderer.invoke(IPC.screenAccessReset),
+    relaunch: () => ipcRenderer.invoke(IPC.relaunch),
+    onScreenHelp: (callback) => subscribe(IPC.screenAccessHelp, callback)
   },
   capture: {
     listDisplays: () => ipcRenderer.invoke(CAPTURE_IPC.listDisplays),

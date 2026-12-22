@@ -15,6 +15,7 @@ import {
 import { sanitizeAnnotations } from '@shared/annotations.js'
 import { previewRect } from '@shared/webcam.js'
 import { CaptureError, findCaptureSource } from '../capture/screenshot.js'
+import { requireScreenAccess } from '../screen-access.js'
 import { startRegionCapture, overlayPreloadPath } from '../capture/region.js'
 import { addRecent } from '../capture/files.js'
 import { convertToMp4, findFfmpeg, probe } from './ffmpeg.js'
@@ -371,6 +372,11 @@ export function registerRecordingIpc({ getMainWindow, getSaveFolder, loadPage, r
     const check = validateRecordingRequest(request)
     if (!check.ok) return fail('INVALID', check.error)
     if (current) return fail('BUSY', 'A recording is already in progress.')
+    try {
+      requireScreenAccess(getMainWindow)
+    } catch (error) {
+      return fail(error.code, error.message)
+    }
 
     // The recording is written under user data first, so that drive must have room.
     const free = await freeSpace(app.getPath('userData'))

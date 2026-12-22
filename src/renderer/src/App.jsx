@@ -11,6 +11,7 @@ import { useCapture } from './lib/useCapture.js'
 import { useRecording } from './lib/useRecording.js'
 import { recordingRequest } from './lib/recordingRequest.js'
 import { RecordingResult } from './components/RecordingResult.jsx'
+import { ScreenAccessDialog } from './components/ScreenAccessDialog.jsx'
 import { hasPendingUpdate, useUpdates } from './components/UpdatesCard.jsx'
 
 const PAGE_IDS = ['home', 'capture', 'recordings', 'settings']
@@ -24,6 +25,7 @@ export default function App() {
   const [notice, setNotice] = useState(null)
   const [editing, setEditing] = useState(null) // capture shown in the editor
   const [recent, setRecent] = useState([])
+  const [screenHelp, setScreenHelp] = useState(false) // macOS Screen Recording help
 
   const recording = useRecording()
   useThemeEffect(settings?.theme)
@@ -48,6 +50,9 @@ export default function App() {
     }, []),
     onError: useCallback((message) => setNotice(message), [])
   })
+
+  useEffect(() => window.phcapture.permissions.onScreenHelp(() => setScreenHelp(true)), [])
+  const closeScreenHelp = useCallback(() => setScreenHelp(false), [])
 
   useEffect(
     () =>
@@ -120,9 +125,17 @@ export default function App() {
 
   return (
     <div className="flex h-full overflow-hidden">
-      <Sidebar page={page} onNavigate={setPage} permissions={permissions} platform={appInfo?.platform} version={appInfo?.version} updateAvailable={hasPendingUpdate(updates)} />
+      <Sidebar
+        page={page}
+        onNavigate={setPage}
+        permissions={permissions}
+        platform={appInfo?.platform}
+        version={appInfo?.version}
+        updateAvailable={hasPendingUpdate(updates)}
+        onScreenHelp={() => setScreenHelp(true)}
+      />
       {/* relative: keeps absolutely positioned children (sr-only inputs) inside the scroll area, so they cannot make the whole window scroll. */}
-      <main className="relative min-w-0 flex-1 overflow-y-auto px-8 pb-8 pt-7">
+      <main className="relative min-w-0 flex-1 overflow-y-auto overscroll-none px-8 pb-8 pt-7">
         <div className="mx-auto flex max-w-[1180px] flex-col gap-4">
           {notice && (
             <p role="alert" className="m-0 rounded-lg bg-warning/10 px-4 py-3 text-[13px] text-warning">
@@ -167,6 +180,7 @@ export default function App() {
           )}
         </div>
       </main>
+      {screenHelp && <ScreenAccessDialog onClose={closeScreenHelp} />}
       <RecordingResult
         state={recording.state}
         onDismiss={dismissRecording}

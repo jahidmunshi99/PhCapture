@@ -81,7 +81,7 @@ export function SegmentedControl({ label, value, options, onChange }) {
           return (
             <label
               key={option.value}
-              className={`flex h-8 cursor-pointer items-center rounded-md px-4 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
+              className={`relative flex h-8 cursor-pointer items-center rounded-md px-4 text-[13px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
                 checked ? 'bg-elevated font-semibold text-primary' : 'text-secondary hover:text-primary'
               }`}
             >

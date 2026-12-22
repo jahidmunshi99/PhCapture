@@ -2,10 +2,14 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.1 (2026-12-21)
+
+Fixes for macOS screen recording and the Capture page.
 
 ### Fixed
+- macOS: screen recording and screenshots no longer bounce you to Privacy & Security when PhCapture already looks allowed there. This happens after installing a new version, because macOS keeps the old permission for the old copy of the app. PhCapture now checks first and shows an "Allow screen recording" window with a "Fix permission" button (clears the old entry so macOS asks again), "Open System Settings" and "Quit & Reopen". The Screen entry under Permissions in the sidebar opens the same window.
 - The Capture page no longer adds empty space at the bottom of the window or a second scroll bar on smaller windows.
+- Scrolling past the end of a page with a mouse or trackpad no longer bounces and shows empty space under it (macOS).
 
 ### Improved
 - A little more breathing room around every page (32 px sides, 28 px top, 32 px bottom).

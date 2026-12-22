@@ -12,7 +12,9 @@ export const PERMISSION_STATES = {
 const LABELS = { screen: 'Screen', microphone: 'Microphone', camera: 'Camera' }
 
 // States are shown with a mark and a word, never color alone.
-export function PermissionsCard({ permissions, platform }) {
+// On macOS the screen entry opens PhCapture's own help, because System Settings can
+// show the switch on while macOS still refuses this copy of the app.
+export function PermissionsCard({ permissions, platform, onScreenHelp }) {
   const canOpen = (kind) => platform === 'darwin' || (platform === 'win32' && kind !== 'screen')
   return (
     <section aria-label="Permissions" className="flex flex-col gap-2 rounded-xl border border-subtle bg-surface p-3.5">
@@ -28,7 +30,9 @@ export function PermissionsCard({ permissions, platform }) {
               {needsAction ? (
                 <button
                   type="button"
-                  onClick={() => window.phcapture.permissions.openSettings(kind)}
+                  onClick={() =>
+                    kind === 'screen' && platform === 'darwin' && onScreenHelp ? onScreenHelp() : window.phcapture.permissions.openSettings(kind)
+                  }
                   className={`inline-flex items-center gap-1 rounded px-1 hover:underline ${state.className}`}
                   title={`Open ${LABELS[kind].toLowerCase()} privacy settings`}
                 >

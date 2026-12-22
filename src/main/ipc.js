@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { IPC, PERMISSION_KINDS } from '@shared/ipc.js'
 import { validateSettingsPatch } from '@shared/settings.js'
 import { getPermissionSummary, openPermissionSettings } from './permissions.js'
+import { relaunchApp, resetScreenAccess } from './screen-access.js'
 import { BackgroundError, readCustomBackground, storeCustomBackground } from './camera-background.js'
 import { buildDiagnosticReport, copyDiagnosticReport, saveDiagnosticReport } from './diagnostics.js'
 
@@ -160,5 +161,11 @@ export function registerIpc(store, mainWindowGetter, { updater, shortcuts }) {
     if (!PERMISSION_KINDS.includes(kind)) return fail('INVALID', 'Unknown permission.')
     const opened = await openPermissionSettings(kind)
     return opened ? ok({}) : fail('NOT_AVAILABLE', 'This system has no settings page for that permission.')
+  })
+
+  handle(IPC.screenAccessReset, async () => ok(await resetScreenAccess()))
+  handle(IPC.relaunch, () => {
+    relaunchApp()
+    return ok({})
   })
 }

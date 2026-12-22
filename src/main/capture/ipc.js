@@ -5,6 +5,7 @@ import { IMAGE_FORMATS, screenshotFileName } from '@shared/capture.js'
 import { addCapture, getCapture } from './store.js'
 import { captureDisplay, captureWindow, CaptureError, listDisplays, listWindows } from './screenshot.js'
 import { cancelRegion, confirmRegion, getOverlayContext, isOverlaySender, overlayPreloadPath, startRegionCapture } from './region.js'
+import { requireScreenAccess } from '../screen-access.js'
 import { addRecent, copyImageToClipboard, readRecent, saveScreenshot, showRecentInFolder } from './files.js'
 
 const ok = (data) => ({ ok: true, data })
@@ -66,11 +67,13 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
   fromMain(CAPTURE_IPC.listDisplays, () => ok(listDisplays()))
 
   fromMain(CAPTURE_IPC.listWindows, async () => {
+    requireScreenAccess(getMainWindow)
     const exclude = BrowserWindow.getAllWindows().map((win) => win.getMediaSourceId())
     return ok(await listWindows(exclude))
   })
 
   fromMain(CAPTURE_IPC.fullScreen, async (_event, displayId) => {
+    requireScreenAccess(getMainWindow)
     const displays = listDisplays()
     const target = displays.find((d) => d.id === displayId) ?? displays.find((d) => d.primary)
     const { image } = await withMainHidden(() => captureDisplay(target.id))
@@ -79,11 +82,13 @@ export function registerCaptureIpc({ getMainWindow, getSaveFolder, loadPage }) {
 
   fromMain(CAPTURE_IPC.window, async (_event, sourceId) => {
     if (typeof sourceId !== 'string' || !sourceId.startsWith('window:')) return fail('INVALID', 'Pick a window from the list.')
+    requireScreenAccess(getMainWindow)
     const { image, name } = await captureWindow(sourceId)
     return ok(describe(addCapture(image, { kind: 'window', title: name })))
   })
 
   fromMain(CAPTURE_IPC.region, async () => {
+    requireScreenAccess(getMainWindow)
     const main = getMainWindow()
     const wasVisible = Boolean(main?.isVisible())
     if (wasVisible) {

@@ -120,6 +120,15 @@ test('pages scroll inside the main area, never the whole window', async () => {
     await page.getByRole('heading', { name, level: 1 }).waitFor()
     const sizes = await page.evaluate(() => ({ document: document.documentElement.scrollHeight, window: window.innerHeight }))
     expect(sizes.document, `${name} page`).toBeLessThanOrEqual(sizes.window)
+    // The main area may scroll only as far as the page content plus its bottom padding (32 px).
+    const extra = await page.evaluate(() => {
+      const main = document.querySelector('main')
+      const content = main.firstElementChild.getBoundingClientRect()
+      const contentBottom = content.bottom - main.getBoundingClientRect().top + main.scrollTop
+      return { extra: main.scrollHeight - Math.max(contentBottom, main.clientHeight - 32), overscroll: getComputedStyle(main).overscrollBehaviorY }
+    })
+    expect(extra.extra, `${name} page space under the content`).toBeLessThanOrEqual(33)
+    expect(extra.overscroll, `${name} page bounce`).toBe('none')
   }
   await app.close()
 })

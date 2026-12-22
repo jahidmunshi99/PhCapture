@@ -93,6 +93,11 @@ jobs:
           # Artifacts do not keep the executable bit.
           chmod +x vendor/ffmpeg/darwin-*/ffmpeg
       - name: Build the installers (Apple silicon and Intel)
+        env:
+          # electron-builder skips signing on pull requests, which leaves the app
+          # with a broken signature and fails the check below. Signing is ad-hoc
+          # (identity '-'), so no certificate or secret is involved.
+          CSC_FOR_PULL_REQUEST: 'true'
         run: npm run package:mac
       - name: Check the code signature (both architectures)
         run: |
