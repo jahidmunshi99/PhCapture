@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AppWindow, AudioLines, Circle, Crop, Mic, Monitor, Pencil } from 'lucide-react'
+import { START_DELAY_OPTIONS } from '@shared/recording.js'
 import { Button, SegmentedControl, Toggle } from './ui.jsx'
 import { Picker } from './Picker.jsx'
 import { useMicrophones } from '../lib/useRecording.js'
@@ -184,6 +185,20 @@ export function RecordSetup({ settings, onUpdate, recording, saveFolder, onError
         <p className="m-0 text-[13px] text-secondary">
           {recording.support?.presets.find((p) => p.id === settings.recordingPreset)?.detail}
           {recording.support && (recording.support.mp4.available ? ' · MP4 (H.264 + AAC)' : ' · WebM (MP4 export needs FFmpeg, not included in this build yet)')}
+        </p>
+      </Section>
+
+      <Section title="Start recording">
+        <SegmentedControl
+          label="Start recording"
+          value={settings.recordStartDelay ?? 0}
+          onChange={(value) => onUpdate({ recordStartDelay: value })}
+          options={START_DELAY_OPTIONS}
+        />
+        <p className="m-0 text-[13px] text-secondary">
+          {settings.recordStartDelay
+            ? `Recording starts by itself ${settings.recordStartDelay} seconds after the recording bar appears.`
+            : 'The recording bar appears first. Recording starts when you press Start recording on it.'}
         </p>
       </Section>
 

@@ -86,7 +86,7 @@ Show:
 ## 3. Key user journeys
 
 ### First recording
-Home → Record Screen → choose source → choose mic/system audio → optional webcam → Start → countdown → recording HUD → Stop → finalization → preview/save.
+Home → Record Screen → choose source → choose mic/system audio → optional webcam → Record → recording bar appears → press Start recording on the bar (default), or it starts by itself after 3 or 5 seconds (Settings › Recording or the recording setup) → recording HUD → Stop → finalization → preview/save.
 
 ### Quick screenshot
 Shortcut or toolbar → choose region/window/display → capture → editor → copy or save.

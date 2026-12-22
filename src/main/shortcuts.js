@@ -5,7 +5,8 @@ import { SHORTCUT_ACTIONS } from '@shared/shortcuts.js'
 // background. If another app already owns a combination, registration fails;
 // that is reported to the Settings page as a conflict instead of failing silently.
 //
-// While recording, stop and pause are handled here directly. Starting a
+// While recording, stop and pause are handled here directly, and so is Start
+// when the recording bar is waiting for it. Starting a
 // recording or a screenshot goes to the main window, which runs the same steps
 // as its buttons.
 export function createShortcutManager({ getRecording, sendToInterface }) {
@@ -16,7 +17,7 @@ export function createShortcutManager({ getRecording, sendToInterface }) {
   function run(action) {
     const recording = getRecording()
     if (recording?.isRecording()) {
-      if (action === 'recordToggle') recording.command('stop')
+      if (action === 'recordToggle') recording.command(recording.isWaitingToStart() ? 'start' : 'stop')
       else if (action === 'pauseResume') recording.command(recording.isPaused() ? 'resume' : 'pause')
       // Screenshots wait until the recording is finished.
       return

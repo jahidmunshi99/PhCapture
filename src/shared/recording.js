@@ -14,8 +14,15 @@ export const SOURCE_KINDS = ['display', 'window', 'region']
 export const AUDIO_KBPS = 160
 
 // Recording states, in the order a session normally moves through them.
-export const REC_STATES = ['idle', 'preparing', 'countdown', 'recording', 'paused', 'finalizing', 'done', 'error']
-export const COUNTDOWN_SECONDS = 3
+export const REC_STATES = ['idle', 'preparing', 'ready', 'countdown', 'recording', 'paused', 'finalizing', 'done', 'error']
+// Seconds from the recording bar appearing to recording starting by itself.
+// 0 means it waits in the 'ready' state until the user presses Start.
+export const START_DELAYS = [0, 3, 5]
+export const START_DELAY_OPTIONS = [
+  { value: 0, label: 'When I click' },
+  { value: 3, label: 'After 3 s' },
+  { value: 5, label: 'After 5 s' }
+]
 
 // Everything the main process accepts from the page to start a recording.
 export function validateRecordingRequest(request) {
@@ -32,7 +39,8 @@ export function validateRecordingRequest(request) {
     }
   }
   if (typeof systemAudio !== 'boolean') return { ok: false, error: 'System audio must be on or off.' }
-  const { webcam, annotations } = request
+  const { webcam, annotations, startDelay } = request
+  if (startDelay !== undefined && !START_DELAYS.includes(startDelay)) return { ok: false, error: 'Choose how the recording starts.' }
   if (webcam !== null && webcam !== undefined) {
     if (typeof webcam !== 'object' || typeof webcam.deviceId !== 'string' || webcam.deviceId.length > 512 || !validateWebcamLayout(webcam.layout)) {
       return { ok: false, error: 'The webcam settings are not valid.' }

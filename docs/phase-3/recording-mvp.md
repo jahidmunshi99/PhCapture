@@ -78,4 +78,4 @@ Main window (setup, result)      HUD (always on top)          Hidden recorder wi
 - **macOS:** Screen Recording and, for system audio, System Audio Recording permissions are needed. A missing system-audio permission is detected (the track arrives already ended) and reported.
 - **Windows system audio** records everything the computer plays, including PhCapture's own sounds.
 - **Long recordings:** 10- and 60-minute drift tests (`05-RECORDING-ENGINE.md` §8) have not been run.
-- The countdown is fixed at 3 seconds. Rename, preview thumbnails and hotkeys are not in this phase.
+- The countdown is fixed at 3 seconds (since 1.1.0: start on a click, or after 3 or 5 seconds). Rename, preview thumbnails and hotkeys are not in this phase.

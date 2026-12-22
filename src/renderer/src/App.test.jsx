@@ -276,6 +276,14 @@ describe('App shell', () => {
     expect(window.phcapture.settings.update).toHaveBeenCalledWith({ webcamPreview: false })
   })
 
+  it('chooses how a recording starts from Settings', async () => {
+    render(<App />)
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    expect(await screen.findByRole('radio', { name: 'When I click' })).toBeChecked()
+    await userEvent.click(screen.getByRole('radio', { name: 'After 5 s' }))
+    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ recordStartDelay: 5 })
+  })
+
   it('switches to the light theme from Settings', async () => {
     render(<App />)
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }))
@@ -309,6 +317,7 @@ describe('App shell', () => {
     expect(window.phcapture.recording.start).toHaveBeenCalledWith({
       source: { kind: 'display', id: '1' },
       preset: 'small',
+      startDelay: 0,
       microphone: { deviceId: 'mic-2' },
       systemAudio: false,
       webcam: null,
@@ -330,6 +339,7 @@ describe('App shell', () => {
     expect(window.phcapture.recording.start).toHaveBeenCalledWith({
       source: { kind: 'window', id: 'window:1' },
       preset: 'high',
+      startDelay: 0,
       microphone: null,
       systemAudio: false,
       webcam: null,

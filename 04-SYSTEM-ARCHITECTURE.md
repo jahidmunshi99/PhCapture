@@ -71,6 +71,7 @@ Use schema versions for persisted settings. Include migrations when fields chang
 Allowed states:
 - `idle`
 - `preparing`
+- `ready` (the recording bar waits for Start)
 - `countdown`
 - `recording`
 - `paused`
@@ -79,7 +80,7 @@ Allowed states:
 - `failed`
 - `recoverable`
 
-Only valid transitions should be allowed. For example, `idle → preparing → countdown → recording → paused → recording → finalizing → completed`.
+Only valid transitions should be allowed. For example, `idle → preparing → ready → recording → paused → recording → finalizing → completed`, or with a timed start `idle → preparing → countdown → recording → …`.
 
 A stop action must not immediately close the output stream. It should finalize encoders, flush buffers, close files, validate output and then report completion.
 

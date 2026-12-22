@@ -102,7 +102,7 @@ test('remembers the theme and window size across restarts', async () => {
   await app.close()
 
   const saved = JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))
-  expect(saved).toMatchObject({ version: 5, theme: 'light' })
+  expect(saved).toMatchObject({ version: 6, theme: 'light' })
 
   ;({ app, page } = await launch())
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')

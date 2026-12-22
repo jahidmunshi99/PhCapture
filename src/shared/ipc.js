@@ -83,6 +83,7 @@ export const REC_IPC = {
   recorderLevels: 'recorder:levels', // one-way, about 10 per second
   // Recording HUD
   hudCommand: 'hud:command',
+  hudGetState: 'hud:get-state',
   hudLevels: 'hud:levels', // event to the HUD
   // Annotation overlay (drawing on the screen while recording)
   annotateContext: 'annotate:get-context',
@@ -93,4 +94,5 @@ export const REC_IPC = {
 }
 
 // Commands the main window or the HUD may send while recording.
-export const REC_COMMANDS = ['pause', 'resume', 'stop', 'cancel', 'mute', 'unmute', 'annotate', 'webcam-on', 'webcam-off']
+// 'start' begins a recording that is waiting or counting down.
+export const REC_COMMANDS = ['start', 'pause', 'resume', 'stop', 'cancel', 'mute', 'unmute', 'annotate', 'webcam-on', 'webcam-off']

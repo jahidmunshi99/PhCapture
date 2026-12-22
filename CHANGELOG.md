@@ -2,6 +2,21 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.1.0 (2026-12-22)
+
+You choose when a recording starts.
+
+### New
+- After you press Record, the recording bar now waits, and recording starts the moment you press **Start recording** on it. Prefer a timer? Choose **After 3 s** or **After 5 s** under "Start recording" in Settings › Recording or in the recording setup, and it starts by itself. During the countdown, **Start now** skips the rest.
+- While the bar is waiting, the Start or stop recording shortcut (Alt+Shift+R by default) starts the recording too.
+
+### Changed
+- The automatic 3-second countdown is no longer the default. To get it back, choose **After 3 s**.
+
+### Fixed
+- Quitting PhCapture before a recording has started now closes the app instead of only cancelling the recording.
+- If the chosen window closes before recording starts, PhCapture says so.
+
 ## 1.0.1 (2026-12-21)
 
 Fixes for macOS screen recording and the Capture page.

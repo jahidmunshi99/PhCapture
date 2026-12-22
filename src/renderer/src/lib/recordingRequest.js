@@ -5,6 +5,7 @@ export function recordingRequest(settings, source, support) {
   return {
     source,
     preset: settings.recordingPreset,
+    startDelay: settings.recordStartDelay ?? 0,
     microphone: settings.recordMicrophone ? { deviceId: settings.microphoneId } : null,
     systemAudio: Boolean(settings.recordSystemAudio && support?.systemAudio?.available),
     webcam: settings.webcamEnabled
