@@ -12,6 +12,8 @@ import { MIN_SIZE, restoreBounds } from './window-state.js'
 import { handleAssetScheme, registerAssetScheme } from './asset-protocol.js'
 import { readCustomBackground } from './camera-background.js'
 import { createShortcutManager } from './shortcuts.js'
+import { createToolbar } from './toolbar.js'
+import { createColorPicker } from './color-picker.js'
 import { createUpdater } from './updates.js'
 import { captureConsole } from './diagnostics.js'
 
@@ -30,6 +32,9 @@ registerAssetScheme()
 const windowStateFile = () => join(app.getPath('userData'), 'window-state.json')
 let mainWindow = null
 let recording = null
+let openingMain = null
+let interfaceReady = false // the page has loaded its settings and can run actions
+let pendingAction = null // sent as soon as the page is ready
 
 async function readWindowState() {
   try {
@@ -64,7 +69,25 @@ function navigate(page) {
   mainWindow?.webContents.send(IPC.navigate, page)
 }
 
-async function createMainWindow() {
+// Opens the main window if it was closed (the capture bar keeps the app running
+// without it). With show: false it stays hidden, for actions that hide it anyway.
+async function ensureMainWindow({ show }) {
+  if (mainWindow) return
+  openingMain ??= createMainWindow({ show }).finally(() => {
+    openingMain = null
+  })
+  await openingMain
+}
+
+async function showMainWindow() {
+  await ensureMainWindow({ show: true })
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+async function createMainWindow({ show = true } = {}) {
   const saved = await readWindowState()
   const bounds = restoreBounds(saved, screen.getAllDisplays().map((d) => d.workArea))
 
@@ -85,9 +108,14 @@ async function createMainWindow() {
     }
   })
   mainWindow = win
+  interfaceReady = false
 
-  if (saved?.maximized) win.maximize()
-  win.once('ready-to-show', () => win.show())
+  // maximize() also shows the window, so a hidden one is maximized when it first appears.
+  if (saved?.maximized) {
+    if (show) win.maximize()
+    else win.once('show', () => win.maximize())
+  }
+  if (show) win.once('ready-to-show', () => win.show())
   win.on('close', () => saveWindowState(win))
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null
@@ -151,9 +179,7 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => {
-    if (!mainWindow) return
-    if (mainWindow.isMinimized()) mainWindow.restore()
-    mainWindow.focus()
+    if (app.isReady()) showMainWindow()
   })
 
   app.whenReady().then(async () => {
@@ -173,31 +199,63 @@ if (!app.requestSingleInstanceLock()) {
     const shortcuts = createShortcutManager({
       getRecording: () => recording,
       sendToInterface: async (payload) => {
-        if (!mainWindow) await createMainWindow()
-        // Screenshots open in the editor, so the window comes forward; it hides itself while capturing.
-        if (payload.action !== 'recordToggle') {
-          if (mainWindow.isMinimized()) mainWindow.restore()
-          mainWindow.show()
-          mainWindow.focus()
-        }
-        sendToMain(IPC.shortcutTriggered, payload)
+        // Choosing a window needs the list in the main window. Everything else runs
+        // without showing it first; a screenshot brings it forward with the editor.
+        if (payload.action === 'screenshotWindow') await showMainWindow()
+        else await ensureMainWindow({ show: false })
+        if (interfaceReady) sendToMain(IPC.shortcutTriggered, payload)
+        else pendingAction = payload
+      },
+      pickColor: () => colorPicker.pick()
+    })
+    // Without the bar, a hidden or closed main window would leave nothing on the screen.
+    const showSomething = () => {
+      if (recording?.isRecording()) return
+      if (!mainWindow || (!mainWindow.isVisible() && !mainWindow.isMinimized())) showMainWindow()
+    }
+    const toolbar = createToolbar({
+      loadPage,
+      getSettings: () => store.get(),
+      onAction: (action) => {
+        if (action === 'open') showMainWindow()
+        else if (action === 'hide') store.update({ showToolbar: false })
+        else shortcuts.run(action)
+      },
+      onDismissed: () => store.update({ showToolbar: false })
+    })
+    const colorPicker = createColorPicker({ loadPage, getMainWindow: () => mainWindow, toolbar })
+    registerIpc(store, () => mainWindow, {
+      updater,
+      shortcuts,
+      showWindow: showMainWindow,
+      onInterfaceReady: () => {
+        interfaceReady = true
+        if (pendingAction) sendToMain(IPC.shortcutTriggered, pendingAction)
+        pendingAction = null
       }
     })
-    registerIpc(store, () => mainWindow, { updater, shortcuts })
     registerCaptureIpc({
       getMainWindow: () => mainWindow,
       getSaveFolder: () => resolveSaveFolder(store.get()),
-      loadPage
+      loadPage,
+      toolbar
     })
     recording = registerRecordingIpc({
       getMainWindow: () => mainWindow,
       getSaveFolder: () => resolveSaveFolder(store.get()),
       loadPage,
-      readCameraBackground: () => readCustomBackground(store.get().customBackground)
+      readCameraBackground: () => readCustomBackground(store.get().customBackground),
+      toolbar
     })
     shortcuts.apply(settings.shortcuts)
     let appliedShortcuts = JSON.stringify(settings.shortcuts)
+    let toolbarShown = settings.showToolbar
     store.onChange((next) => {
+      if (next.showToolbar !== toolbarShown) {
+        toolbarShown = next.showToolbar
+        if (!toolbarShown) showSomething()
+        toolbar.setEnabled(toolbarShown)
+      }
       const text = JSON.stringify(next.shortcuts)
       if (text === appliedShortcuts) return
       appliedShortcuts = text
@@ -209,10 +267,12 @@ if (!app.requestSingleInstanceLock()) {
       Menu.buildFromTemplate(buildMenuTemplate({ platform: process.platform, appName: app.getName(), onNavigate: navigate, isDev }))
     )
     await createMainWindow()
+    toolbar.setEnabled(settings.showToolbar)
     updater.start()
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createMainWindow()
+      // The capture bar is a window too, so look for the main window itself.
+      if (!recording?.isRecording()) showMainWindow()
     })
   })
 

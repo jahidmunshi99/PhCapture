@@ -54,7 +54,7 @@ function loadBitmap(bytes) {
   return createImageBitmap(new Blob([bytes], { type: 'image/png' }))
 }
 
-export function Editor({ capture, format, onClose, onSaved }) {
+export function Editor({ capture, format, onClose, onSaved, onUnsavedChange }) {
   const [image, setImage] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [history, setHistory] = useState(() => createHistory(createDocument(capture.width, capture.height)))
@@ -69,11 +69,14 @@ export function Editor({ capture, format, onClose, onSaved }) {
   const [viewScale, setViewScale] = useState(1)
   const [status, setStatus] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [keptDoc, setKeptDoc] = useState(null) // the edits last saved or copied
   const canvasRef = useRef(null)
   const stageRef = useRef(null)
   const dragRef = useRef(null)
 
   const doc = history.present
+  const unsaved = history.past.length > 0 && doc !== keptDoc
+  useEffect(() => onUnsavedChange?.(unsaved), [onUnsavedChange, unsaved])
   const cropping = tool === 'crop'
   // While cropping, show the whole image so the crop can grow again.
   const area = cropping ? { x: 0, y: 0, width: doc.width, height: doc.height } : visibleArea(doc)
@@ -268,6 +271,7 @@ export function Editor({ capture, format, onClose, onSaved }) {
     try {
       const { bytes } = await exportImage(image, history.present, 'png')
       const result = await window.phcapture.screenshot.copy(bytes)
+      if (result.ok) setKeptDoc(history.present)
       setStatus(result.ok ? { tone: 'success', text: 'Copied to the clipboard.' } : { tone: 'danger', text: result.error.message })
     } finally {
       setBusy(false)
@@ -283,6 +287,7 @@ export function Editor({ capture, format, onClose, onSaved }) {
         const result = await window.phcapture.screenshot.save({ bytes, format, width, height, saveAs })
         if (!result.ok) setStatus({ tone: 'danger', text: result.error.message })
         else if (!result.data.canceled) {
+          setKeptDoc(history.present)
           setStatus({ tone: 'success', text: `Saved ${result.data.name}`, path: result.data.path })
           onSaved?.(result.data)
         }

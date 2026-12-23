@@ -41,6 +41,16 @@ Priority labels:
 | REC-12 | Hotkeys | P1 | Configurable start/pause/stop shortcuts with conflict detection. |
 | REC-13 | Start on click or timer | P1 | The recording bar waits for a click on Start (default), or recording starts by itself after 3 or 5 seconds. |
 
+### Capture bar and color picker
+
+| ID | Feature | Priority | Acceptance criteria |
+|---|---|---:|---|
+| TB-01 | Capture bar | P1 | A small bar stays above other apps, can be moved to any display, and returns to the same place. Off by default. |
+| TB-02 | Bar actions | P1 | Full screen, window and region screenshots, recording, color picker and opening the main window work from the bar, also after the main window is closed. |
+| TB-03 | Show and hide | P1 | Settings, Home and the bar itself can hide it; Settings and Home can show it. |
+| TB-04 | Not in captures | P0 | The bar is hidden while PhCapture takes a screenshot or records. |
+| CLR-01 | Color picker | P1 | Picks any pixel on the screen and copies its sRGB hex code, from the bar or a configurable shortcut. |
+
 ## C. Audio
 
 | ID | Feature | Priority | Acceptance criteria |

@@ -1,4 +1,4 @@
-import { AppWindow, AudioLines, Camera, Circle, Crop, FolderOpen, Image, Mic, Monitor, Video } from 'lucide-react'
+import { AppWindow, AudioLines, Camera, Circle, Crop, FolderOpen, Image, Mic, Monitor, PanelTopClose, PanelTopOpen, Video } from 'lucide-react'
 import { Button, Card, EmptyState, PageHeader } from '../components/ui.jsx'
 import { RecentList } from '../components/RecentList.jsx'
 
@@ -29,14 +29,25 @@ function SourceChip({ icon: Icon, children }) {
   )
 }
 
-export function HomePage({ onOpenSaveFolder, capture, recent, settings, recording, onQuickRecord, onSetUpRecording }) {
+export function HomePage({ onOpenSaveFolder, capture, recent, settings, recording, onUpdate, onQuickRecord, onSetUpRecording }) {
   const systemAudio = recording.support?.systemAudio
   const micOn = Boolean(settings?.recordMicrophone)
   const systemOn = Boolean(settings?.recordSystemAudio && systemAudio?.available)
   const busy = !['idle', 'done', 'error'].includes(recording.state.state)
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Home" subtitle="Capture. Create. Communicate." />
+      <PageHeader
+        title="Home"
+        subtitle="Capture. Create. Communicate."
+        actions={
+          settings && (
+            <Button onClick={() => onUpdate({ showToolbar: !settings.showToolbar })} title="A small bar that stays on top of every app">
+              {settings.showToolbar ? <PanelTopClose size={14} aria-hidden="true" /> : <PanelTopOpen size={14} aria-hidden="true" />}
+              {settings.showToolbar ? 'Hide capture bar' : 'Show capture bar'}
+            </Button>
+          )
+        }
+      />
 
       <div className="grid grid-cols-2 gap-4">
         <Card bodyClassName="flex flex-col gap-4 p-5">

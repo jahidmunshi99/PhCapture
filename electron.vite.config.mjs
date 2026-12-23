@@ -21,7 +21,9 @@ export default defineConfig({
           recorder: resolve('src/preload/recorder.js'),
           hud: resolve('src/preload/hud.js'),
           annotate: resolve('src/preload/annotate.js'),
-          camera: resolve('src/preload/camera.js')
+          camera: resolve('src/preload/camera.js'),
+          toolbar: resolve('src/preload/toolbar.js'),
+          notice: resolve('src/preload/notice.js')
         },
         output: { format: 'cjs', entryFileNames: '[name].cjs' }
       }
@@ -38,7 +40,10 @@ export default defineConfig({
           recorder: resolve('src/renderer/recorder.html'),
           hud: resolve('src/renderer/hud.html'),
           annotate: resolve('src/renderer/annotate.html'),
-          camera: resolve('src/renderer/camera.html')
+          camera: resolve('src/renderer/camera.html'),
+          toolbar: resolve('src/renderer/toolbar.html'),
+          notice: resolve('src/renderer/notice.html'),
+          picker: resolve('src/renderer/picker.html')
         }
       }
     }

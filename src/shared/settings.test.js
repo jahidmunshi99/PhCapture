@@ -46,7 +46,7 @@ describe('migrateSettings', () => {
 describe('recording settings', () => {
   it('adds recording defaults when upgrading version 1 settings', () => {
     const upgraded = migrateSettings({ version: 1, theme: 'light' })
-    expect(upgraded).toMatchObject({ version: 6, theme: 'light', recordStartDelay: 0, webcamPreview: true, webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
+    expect(upgraded).toMatchObject({ version: 7, showToolbar: false, theme: 'light', recordStartDelay: 0, webcamPreview: true, webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
   })
   it('accepts valid recording choices and refuses bad ones', () => {
     expect(validateSettingsPatch({ recordingPreset: 'small', recordMicrophone: true, microphoneId: 'abc' }).ok).toBe(true)
@@ -77,6 +77,19 @@ describe('phase 5 settings', () => {
     const kept = migrateSettings({ version: 4, customBackground: 'custom-background.jpg', shortcuts: { recordToggle: 'Control+Alt+R', screenshotRegion: '' } })
     expect(kept.customBackground).toBe('custom-background.jpg')
     expect(kept.shortcuts).toMatchObject({ recordToggle: 'Control+Alt+R', screenshotRegion: '', pauseResume: 'Alt+Shift+P' })
+  })
+
+  it('adds the color picker shortcut without taking keys that are already in use', () => {
+    const old = { recordToggle: 'Alt+Shift+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F' }
+    expect(migrateSettings({ version: 6, shortcuts: old }).shortcuts).toEqual({ ...old, pickColor: 'Alt+Shift+C' })
+    const own = { ...old, screenshotRegion: 'Shift+Alt+C' }
+    expect(migrateSettings({ version: 6, shortcuts: own }).shortcuts).toEqual({ ...own, pickColor: '' })
+  })
+
+  it('lets the page turn the capture bar on and off', () => {
+    expect(validateSettingsPatch({ showToolbar: true }).ok).toBe(true)
+    expect(validateSettingsPatch({ showToolbar: 'yes' }).ok).toBe(false)
+    expect(migrateSettings({ version: 7, showToolbar: true }).showToolbar).toBe(true)
   })
 
   it('lets the page change shortcuts and the background but never the stored picture name', () => {

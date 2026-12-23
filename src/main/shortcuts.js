@@ -9,7 +9,7 @@ import { SHORTCUT_ACTIONS } from '@shared/shortcuts.js'
 // when the recording bar is waiting for it. Starting a
 // recording or a screenshot goes to the main window, which runs the same steps
 // as its buttons.
-export function createShortcutManager({ getRecording, sendToInterface }) {
+export function createShortcutManager({ getRecording, sendToInterface, pickColor }) {
   let status = {} // action id -> { accelerator, registered }
   let current = {}
   let editing = false
@@ -19,10 +19,14 @@ export function createShortcutManager({ getRecording, sendToInterface }) {
     if (recording?.isRecording()) {
       if (action === 'recordToggle') recording.command(recording.isWaitingToStart() ? 'start' : 'stop')
       else if (action === 'pauseResume') recording.command(recording.isPaused() ? 'resume' : 'pause')
-      // Screenshots wait until the recording is finished.
+      // Screenshots and the color picker wait until the recording is finished.
       return
     }
     if (action === 'pauseResume') return
+    if (action === 'pickColor') {
+      pickColor()
+      return
+    }
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint())
     sendToInterface({ action, displayId: String(display.id) })
   }
@@ -53,6 +57,8 @@ export function createShortcutManager({ getRecording, sendToInterface }) {
 
   return {
     apply,
+    // Also used by the capture bar, so its buttons do exactly what the shortcuts do.
+    run,
     status: () => status,
     setEditing(value) {
       if (value === editing) return status

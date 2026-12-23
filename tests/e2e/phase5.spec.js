@@ -61,7 +61,7 @@ test.afterEach(async () => {
 test('registers global shortcuts and changes one from Settings', async () => {
   // Shortcuts are system-wide, and other tests may run PhCapture at the same
   // time with the default keys, so this test uses keys of its own.
-  const own = { recordToggle: 'Control+Alt+F5', pauseResume: 'Control+Alt+F6', screenshotRegion: 'Control+Alt+F7', screenshotFullScreen: 'Control+Alt+F8' }
+  const own = { recordToggle: 'Control+Alt+F5', pauseResume: 'Control+Alt+F6', screenshotRegion: 'Control+Alt+F7', screenshotFullScreen: 'Control+Alt+F8', pickColor: 'Control+Alt+F10' }
   await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 4, shortcuts: own }))
   const { app, page } = await launch()
   const registered = (accelerator) => app.evaluate(({ globalShortcut }, a) => globalShortcut.isRegistered(a), accelerator)

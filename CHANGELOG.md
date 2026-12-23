@@ -2,6 +2,18 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.2.0 (2026-12-23)
+
+A capture bar that is always at hand, and a color picker.
+
+### New
+- **Capture bar:** a small bar that stays on top of every app, with buttons for a full-screen, window or region screenshot, screen recording and the color picker. Turn it on with **Show capture bar** on Home or in Settings › Capture bar. Drag it to any corner; it remembers its place, stays when you close the PhCapture window, and is hidden while you capture or record.
+- **Color picker:** pick any pixel on the screen from the capture bar or with Alt+Shift+C (⌥⇧C on a Mac). The color code, for example `#33B6EF`, is copied, ready to paste. Windows shows a magnifier; macOS uses its own color sampler. The shortcut can be changed in Settings. If you already use Alt+Shift+C for another PhCapture action, that stays and the new shortcut starts turned off.
+
+### Improved
+- Screenshot shortcuts no longer bring the PhCapture window forward first. It appears with the editor after the capture, and stays where it was if you cancel.
+- You can take another screenshot while one is open in the editor. If the open one has drawings you have not saved or copied, PhCapture asks you to save them first.
+
 ## 1.1.0 (2026-12-22)
 
 You choose when a recording starts.

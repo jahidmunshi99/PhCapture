@@ -40,7 +40,10 @@ export function requireScreenAccess(getMainWindow) {
   if (!screenAccessMissing()) return
   const main = getMainWindow()
   if (main && !main.isDestroyed()) {
-    if (!main.isVisible()) main.show()
+    // The capture may have been started from the capture bar or a shortcut, behind other apps.
+    if (main.isMinimized()) main.restore()
+    main.show()
+    main.focus()
     main.webContents.send(IPC.screenAccessHelp)
   }
   throw new CaptureError('SCREEN_PERMISSION', SCREEN_PERMISSION_MESSAGE)

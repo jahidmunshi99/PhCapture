@@ -15,6 +15,7 @@ export const IPC = {
   screenAccessReset: 'permissions:screen-reset',
   relaunch: 'app:relaunch',
   navigate: 'app:navigate',
+  showWindow: 'app:show-window',
   openNotices: 'app:open-notices',
   // Camera background picture (Phase 5)
   chooseCameraBackground: 'camera:choose-background',
@@ -24,6 +25,7 @@ export const IPC = {
   shortcutsChanged: 'shortcuts:changed', // event to the main window
   shortcutsEditing: 'shortcuts:editing', // pauses shortcuts while one is being changed
   shortcutTriggered: 'shortcuts:triggered', // event to the main window
+  shortcutsReady: 'shortcuts:ready', // the main window can run actions now
   // Updates (Phase 5)
   updateGetState: 'update:get-state',
   updateCheck: 'update:check',
@@ -52,7 +54,19 @@ export const CAPTURE_IPC = {
   recentShow: 'recent:show-in-folder',
   overlayContext: 'overlay:get-context',
   overlayConfirm: 'overlay:confirm',
-  overlayCancel: 'overlay:cancel'
+  overlayCancel: 'overlay:cancel',
+  overlayPickColor: 'overlay:pick-color'
+}
+
+// Capture bar
+export const TOOLBAR_IPC = {
+  getState: 'toolbar:get-state',
+  action: 'toolbar:action'
+}
+
+// The short message after picking a color
+export const NOTICE_IPC = {
+  show: 'notice:show' // event to the message window
 }
 
 export const REC_IPC = {
