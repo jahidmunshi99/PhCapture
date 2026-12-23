@@ -2,7 +2,7 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-23)
 
 A capture bar that is always at hand, and a color picker.
 
