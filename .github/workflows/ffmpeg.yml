@@ -14,6 +14,10 @@ on:
   workflow_dispatch:
   # The release workflow builds the same FFmpeg to put inside the installers.
   workflow_call:
+    inputs:
+      macos-runner:
+        type: string
+        default: macos-latest
 
 permissions:
   contents: read
@@ -63,7 +67,7 @@ jobs:
       fail-fast: false
       matrix:
         target: [darwin-arm64, darwin-x64]
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos-runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -77,7 +81,14 @@ jobs:
         run: scripts/ffmpeg/build-ffmpeg.sh ${{ matrix.target }} ffmpeg-src vendor/ffmpeg/${{ matrix.target }}
       - name: Smoke test (LGPL, h264_videotoolbox, WebM to MP4)
         if: matrix.target == 'darwin-arm64'
-        run: node scripts/ffmpeg/smoke-test.mjs vendor/ffmpeg/darwin-arm64/ffmpeg h264_videotoolbox
+        run: |
+          file vendor/ffmpeg/darwin-arm64/ffmpeg | grep -q arm64
+          # An Intel runner cannot start Apple silicon programs.
+          if [ "$(uname -m)" = arm64 ]; then
+            node scripts/ffmpeg/smoke-test.mjs vendor/ffmpeg/darwin-arm64/ffmpeg h264_videotoolbox
+          else
+            echo "::warning::Intel runner: the Apple silicon FFmpeg was checked for architecture only."
+          fi
       - name: Check the Intel build
         if: matrix.target == 'darwin-x64'
         run: |
