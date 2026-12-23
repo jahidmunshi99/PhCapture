@@ -34,6 +34,11 @@ on:
         description: Create the draft release for the version in package.json
         type: boolean
         default: false
+      macos-runner:
+        description: Mac to build on. Use the Intel one when no Apple silicon runner is free; the Apple silicon app is then not started as a check
+        type: choice
+        options: [macos-latest, macos-26-intel]
+        default: macos-latest
 
 permissions:
   contents: read
@@ -42,6 +47,8 @@ permissions:
 jobs:
   ffmpeg:
     uses: ./.github/workflows/ffmpeg.yml
+    with:
+      macos-runner: ${{ inputs.macos-runner || 'macos-latest' }}
 
   windows:
     needs: ffmpeg
@@ -76,7 +83,7 @@ jobs:
 
   macos:
     needs: ffmpeg
-    runs-on: macos-latest
+    runs-on: ${{ inputs.macos-runner || 'macos-latest' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -108,8 +115,11 @@ jobs:
             codesign -d --entitlements - --xml "$app" | grep -q com.apple.security.cs.disable-library-validation \
               || { echo "::error::$app is missing com.apple.security.cs.disable-library-validation"; exit 1; }
           done
-      - name: Check the packaged app (Apple silicon)
-        run: node tests/packaged/smoke.mjs dist/mac-arm64/PhCapture.app/Contents/MacOS/PhCapture h264_videotoolbox
+      - name: Check the packaged app (the one for this runner's processor)
+        run: |
+          if [ "$(uname -m)" = arm64 ]; then app=dist/mac-arm64/PhCapture.app; else app=dist/mac/PhCapture.app; fi
+          echo "Checking $app"
+          node tests/packaged/smoke.mjs "$app/Contents/MacOS/PhCapture" h264_videotoolbox
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installer-macos
