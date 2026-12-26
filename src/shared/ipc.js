@@ -61,7 +61,11 @@ export const CAPTURE_IPC = {
 // Capture bar
 export const TOOLBAR_IPC = {
   getState: 'toolbar:get-state',
-  action: 'toolbar:action'
+  action: 'toolbar:action',
+  // Main window: is the bar on the screen, and show or hide it for now
+  getOpen: 'toolbar:get-open',
+  setOpen: 'toolbar:set-open',
+  openChanged: 'toolbar:open-changed' // event to the main window
 }
 
 // The short message after picking a color

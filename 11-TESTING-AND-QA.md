@@ -38,6 +38,7 @@ Native capture and audio must be tested on actual Windows and macOS environments
 - Record system audio only.
 - Record both audio sources.
 - Record with webcam overlay.
+- On-screen camera while recording: nothing of the camera shows outside the circle (Windows 11 with a real camera, 100% and 150% scaling).
 - Record without webcam.
 - Pause and resume repeatedly.
 - Stop during high CPU usage.

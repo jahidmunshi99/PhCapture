@@ -6,7 +6,7 @@ import { DEFAULT_WEBCAM, WEBCAM_ANCHORS, WEBCAM_BORDER_COLORS, WEBCAM_SHAPES, WE
 // Settings schema, defaults, validation and migrations.
 // Shared by the main process (which owns the file) and the renderer (for display).
 
-export const SETTINGS_VERSION = 7
+export const SETTINGS_VERSION = 8
 
 export const THEMES = ['dark', 'light', 'system']
 export const SCREENSHOT_FORMATS = ['png', 'jpeg']
@@ -18,8 +18,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   screenshotFormat: 'png',
   saveFolder: null, // null means the default: Videos/PhCapture
   launchAtLogin: false,
-  // The always-on-top capture bar on the desktop.
-  showToolbar: false,
+  // PhCapture starts with only the always-on-top capture bar. Off: it starts with the main window.
+  showToolbar: true,
   // Recording choices are remembered between recordings.
   recordingPreset: 'balanced',
   recordMicrophone: false,
@@ -133,7 +133,10 @@ const MIGRATIONS = {
   // Version 6 adds how a recording starts (click, or after 3 or 5 seconds).
   6: (old) => ({ ...old, version: 6 }),
   // Version 7 adds the capture bar and the color picker shortcut.
-  7: (old) => ({ ...old, version: 7 })
+  7: (old) => ({ ...old, version: 7 }),
+  // Version 8 starts PhCapture with only the capture bar. The bar was off unless
+  // turned on until now, so an "off" from before is not a choice to keep.
+  8: (old) => ({ ...old, version: 8, showToolbar: true })
 }
 
 function sanitize(settings) {

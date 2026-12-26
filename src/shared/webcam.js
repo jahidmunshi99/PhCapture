@@ -90,8 +90,6 @@ export function shapePath(ctx, shape, x, y, size) {
 export function drawWebcam(ctx, source, frameWidth, frameHeight, layout, outputWidth, outputHeight) {
   if (!frameWidth || !frameHeight) return
   const { x, y, size } = webcamRect(layout, outputWidth, outputHeight)
-  const crop = cameraSquare(frameWidth, frameHeight)
-  const borderWidth = layout.border ? Math.max(2, Math.round(size * 0.025)) : 0
   ctx.save()
   // Shadow first, under the camera image.
   ctx.shadowColor = 'rgba(0, 0, 0, 0.35)'
@@ -102,6 +100,13 @@ export function drawWebcam(ctx, source, frameWidth, frameHeight, layout, outputW
   ctx.fill()
   ctx.restore()
 
+  drawCamera(ctx, source, frameWidth, frameHeight, layout, { x, y, size })
+}
+
+// The camera cut to its shape, with the border. Nothing is painted outside the shape.
+function drawCamera(ctx, source, frameWidth, frameHeight, layout, { x, y, size }) {
+  const crop = cameraSquare(frameWidth, frameHeight)
+  const borderWidth = layout.border ? Math.max(2, Math.round(size * 0.025)) : 0
   ctx.save()
   shapePath(ctx, layout.shape, x, y, size)
   ctx.clip()
@@ -172,12 +177,10 @@ export function previewRect(layout, area, minSize = 96) {
   }
 }
 
-// CSS for the preview so it looks like the webcam in the recording.
-export function previewStyle(layout, size) {
-  const borderWidth = layout.border ? Math.max(1, Math.round(size * 0.025)) : 0
-  return {
-    borderRadius: layout.shape === 'circle' ? '50%' : layout.shape === 'rounded' ? `${Math.round(size * 0.18)}px` : '0',
-    border: borderWidth > 0 ? `${borderWidth}px solid ${layout.borderColor}` : 'none',
-    transform: layout.mirror ? 'scaleX(-1)' : 'none'
-  }
+// Draws the on-screen preview so it looks like the webcam in the recording. The
+// canvas is a transparent square of the given size; only the shape is painted.
+export function drawPreview(ctx, source, frameWidth, frameHeight, layout, size) {
+  ctx.clearRect(0, 0, size, size)
+  if (!frameWidth || !frameHeight) return
+  drawCamera(ctx, source, frameWidth, frameHeight, layout, { x: 0, y: 0, size })
 }

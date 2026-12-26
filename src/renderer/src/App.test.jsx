@@ -28,6 +28,7 @@ const baseSettings = {
   customBackground: null,
   shortcuts: { recordToggle: 'Alt+Shift+R', pauseResume: 'Alt+Shift+P', screenshotRegion: 'Alt+Shift+S', screenshotFullScreen: 'Alt+Shift+F', pickColor: 'Alt+Shift+C' },
   checkForUpdates: true,
+  showToolbar: true,
   resolvedSaveFolder: '/Users/test/Movies/PhCapture'
 }
 
@@ -37,6 +38,7 @@ let recordingListener
 let shortcutListener
 let updateListener
 let screenHelpListener
+let navigateListener
 
 beforeEach(() => {
   settings = { ...baseSettings }
@@ -45,7 +47,10 @@ beforeEach(() => {
   window.phcapture = {
     app: {
       getInfo: vi.fn().mockResolvedValue({ ok: true, data: { version: '0.1.0', platform: 'darwin', arch: 'arm64', electron: '45.7.0' } }),
-      onNavigate: vi.fn(() => () => {}),
+      onNavigate: vi.fn((listener) => {
+        navigateListener = listener
+        return () => {}
+      }),
       showWindow: vi.fn().mockResolvedValue({ ok: true, data: {} })
     },
     settings: {
@@ -82,6 +87,11 @@ beforeEach(() => {
         shortcutListener = listener
         return () => {}
       })
+    },
+    toolbar: {
+      isOpen: vi.fn().mockResolvedValue({ ok: true, data: false }),
+      setOpen: vi.fn(async (open) => ({ ok: true, data: open })),
+      onChange: vi.fn(() => () => {})
     },
     updates: {
       getState: vi.fn().mockResolvedValue({
@@ -509,13 +519,24 @@ describe('App shell', () => {
     expect(await screen.findByRole('button', { name: /Notes/ })).toBeInTheDocument()
   })
 
-  it('turns the capture bar on and off from Home and Settings', async () => {
+  it('goes to Home from an open screenshot when the bar asks for it', async () => {
+    render(<App />)
+    await waitFor(() => expect(window.phcapture.shortcuts.ready).toHaveBeenCalled())
+    await act(() => shortcutListener({ action: 'screenshotFullScreen', displayId: '1' }))
+    expect(await screen.findByRole('toolbar', { name: 'Editing tools' })).toBeInTheDocument()
+    act(() => navigateListener('home'))
+    expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument()
+  })
+
+  it('shows the capture bar from Home and turns starting with it on and off in Settings', async () => {
     render(<App />)
     await userEvent.click(await screen.findByRole('button', { name: 'Show capture bar' }))
-    expect(window.phcapture.settings.update).toHaveBeenCalledWith({ showToolbar: true })
+    expect(window.phcapture.toolbar.setOpen).toHaveBeenCalledWith(true)
+    // Only for now: what happens at the next start does not change.
+    expect(window.phcapture.settings.update).not.toHaveBeenCalled()
     expect(await screen.findByRole('button', { name: 'Hide capture bar' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Settings/ }))
-    const toggle = await screen.findByRole('switch', { name: 'Show the capture bar on the desktop' })
+    const toggle = await screen.findByRole('switch', { name: 'Start with only the capture bar' })
     expect(toggle).toBeChecked()
     await userEvent.click(toggle)
     expect(window.phcapture.settings.update).toHaveBeenCalledWith({ showToolbar: false })

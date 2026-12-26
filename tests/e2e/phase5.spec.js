@@ -4,6 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
+import { startWithMainWindow } from './profile.js'
 
 const require = createRequire(import.meta.url)
 const electronPath = require('electron')
@@ -12,6 +13,7 @@ const appDir = join(import.meta.dirname, '../..')
 let userData
 
 async function launch(env = {}) {
+  await startWithMainWindow(userData)
   const args = [appDir]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -62,7 +64,7 @@ test('registers global shortcuts and changes one from Settings', async () => {
   // Shortcuts are system-wide, and other tests may run PhCapture at the same
   // time with the default keys, so this test uses keys of its own.
   const own = { recordToggle: 'Control+Alt+F5', pauseResume: 'Control+Alt+F6', screenshotRegion: 'Control+Alt+F7', screenshotFullScreen: 'Control+Alt+F8', pickColor: 'Control+Alt+F10' }
-  await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 4, shortcuts: own }))
+  await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 8, showToolbar: false, shortcuts: own }))
   const { app, page } = await launch()
   const registered = (accelerator) => app.evaluate(({ globalShortcut }, a) => globalShortcut.isRegistered(a), accelerator)
   await expect.poll(() => registered('Control+Alt+F5')).toBe(true)

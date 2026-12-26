@@ -46,7 +46,7 @@ system sound and a round webcam bubble. Everything stays on your computer.
 | 🌄 **Camera background** | Blur, eight built-in backgrounds or your own picture. Runs on your computer; nothing is uploaded. |
 | 🖊️ **Draw while recording** | Pen, highlighter, arrow, shapes and text directly on the screen during a recording. |
 | 📁 **Recordings library** | Search, play, rename, move to the bin and export: MP4 1080p / 720p / 480p, GIF or audio only (M4A). |
-| 📌 **Capture bar** | An optional small bar that stays on top of every app: screenshot, record or pick a color in one click. |
+| 📌 **Capture bar** | PhCapture opens as a small bar that stays on top of every app: screenshot, record or pick a color in one click. Its Settings button opens the full window. |
 | 🎨 **Color picker** | Pick any color on the screen; its hex code is copied for you. |
 | ⌨️ **Global shortcuts** | Start, stop and pause recordings, take screenshots or pick a color from any app. Every shortcut can be changed. |
 | 🌗 **Dark and light theme** | Dark by default, a full light theme, or follow the system. |
@@ -82,14 +82,14 @@ The links always download the newest version. Not sure which Mac you have? Apple
 
 1. Download and run **PhCapture-Setup-Windows-x64.exe**.
 2. If a blue box says **"Windows protected your PC"**, click **More info**, then **Run anyway**.
-3. Follow the installer. PhCapture appears in the Start menu.
+3. Follow the installer. PhCapture appears in the Start menu and opens as a small bar at the top right of the screen.
 
 ### macOS in four steps
 
 1. Download the DMG for your Mac, open it and drag **PhCapture** into **Applications**.
 2. Open PhCapture from Applications. macOS says it **cannot verify** the app: click **Done** (not Move to Bin).
 3. Open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to "PhCapture was blocked". Confirm with your password.
-4. PhCapture opens. The first time you record, allow **Screen & System Audio Recording** (and Microphone or Camera if you use them).
+4. PhCapture opens as a small bar at the top right of the screen. The first time you record, allow **Screen & System Audio Recording** (and Microphone or Camera if you use them).
 
 You only do this once. Problems, permissions, updating and uninstalling are covered in **[INSTALL.md](INSTALL.md)**.
 

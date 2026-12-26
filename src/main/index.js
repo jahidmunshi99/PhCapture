@@ -2,7 +2,7 @@ import { app, BrowserWindow, Menu, screen, session, shell } from 'electron'
 import { readFile } from 'node:fs/promises'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { IPC } from '@shared/ipc.js'
+import { IPC, TOOLBAR_IPC } from '@shared/ipc.js'
 import { createSettingsStore } from './settings-store.js'
 import { applySystemSettings, registerIpc, resolveSaveFolder } from './ipc.js'
 import { registerCaptureIpc } from './capture/ipc.js'
@@ -61,11 +61,15 @@ function loadPage(win, page) {
   return win.loadFile(join(import.meta.dirname, `../renderer/${page}.html`))
 }
 
-function navigate(page) {
+// Brings the main window forward on a page. Often only the capture bar is open,
+// so the window may have to be created first.
+async function navigate(page) {
   if (page === 'external:github') {
     shell.openExternal(GITHUB_URL)
     return
   }
+  // The window stays hidden while recording, so it is not in the video.
+  if (!recording?.isRecording()) await showMainWindow()
   mainWindow?.webContents.send(IPC.navigate, page)
 }
 
@@ -174,13 +178,12 @@ function lockDownSession() {
   })
 }
 
-// Only one PhCapture at a time; a second launch focuses the first.
+// Only one PhCapture at a time; a second launch brings back the first.
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
-    if (app.isReady()) showMainWindow()
-  })
+  let reopen = null // set once the app has started
+  app.on('second-instance', () => reopen?.())
 
   app.whenReady().then(async () => {
     const store = createSettingsStore(join(app.getPath('userData'), 'settings.json'))
@@ -208,25 +211,34 @@ if (!app.requestSingleInstanceLock()) {
       },
       pickColor: () => colorPicker.pick()
     })
-    // Without the bar, a hidden or closed main window would leave nothing on the screen.
+    const mainInUse = () => Boolean(mainWindow) && (mainWindow.isVisible() || mainWindow.isMinimized())
+    // Turning the bar off in Settings must not leave the app running with nothing on the screen.
     const showSomething = () => {
-      if (recording?.isRecording()) return
-      if (!mainWindow || (!mainWindow.isVisible() && !mainWindow.isMinimized())) showMainWindow()
+      if (!recording?.isRecording() && !mainInUse()) showMainWindow()
+    }
+    // The bar's close button closes it for now; it is back the next time PhCapture starts.
+    // If nothing else is open, that closes PhCapture, except on macOS, where apps stay in the Dock.
+    const afterBarClosed = () => {
+      if (process.platform !== 'darwin' && !recording?.isRecording() && !mainInUse()) app.quit()
     }
     const toolbar = createToolbar({
       loadPage,
       getSettings: () => store.get(),
       onAction: (action) => {
-        if (action === 'open') showMainWindow()
-        else if (action === 'hide') store.update({ showToolbar: false })
-        else shortcuts.run(action)
+        if (action === 'open') navigate('home')
+        else if (action === 'close') {
+          toolbar.setOpen(false)
+          afterBarClosed()
+        } else shortcuts.run(action)
       },
-      onDismissed: () => store.update({ showToolbar: false })
+      onDismissed: afterBarClosed,
+      onOpenChange: (open) => sendToMain(TOOLBAR_IPC.openChanged, open)
     })
     const colorPicker = createColorPicker({ loadPage, getMainWindow: () => mainWindow, toolbar })
     registerIpc(store, () => mainWindow, {
       updater,
       shortcuts,
+      toolbar,
       showWindow: showMainWindow,
       onInterfaceReady: () => {
         interfaceReady = true
@@ -254,7 +266,7 @@ if (!app.requestSingleInstanceLock()) {
       if (next.showToolbar !== toolbarShown) {
         toolbarShown = next.showToolbar
         if (!toolbarShown) showSomething()
-        toolbar.setEnabled(toolbarShown)
+        toolbar.setOpen(toolbarShown)
       }
       const text = JSON.stringify(next.shortcuts)
       if (text === appliedShortcuts) return
@@ -266,14 +278,20 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(
       Menu.buildFromTemplate(buildMenuTemplate({ platform: process.platform, appName: app.getName(), onNavigate: navigate, isDev }))
     )
-    await createMainWindow()
-    toolbar.setEnabled(settings.showToolbar)
+    // PhCapture starts with only the capture bar; its Settings button opens the main window.
+    // With the bar turned off in Settings, or if it fails to open, the main window opens instead.
+    if (!settings.showToolbar || !(await toolbar.setOpen(true))) await showMainWindow()
     updater.start()
 
-    app.on('activate', () => {
-      // The capture bar is a window too, so look for the main window itself.
-      if (!recording?.isRecording()) showMainWindow()
-    })
+    // Starting PhCapture again, or clicking its Dock icon: brings back a closed bar,
+    // and shows the main window if the bar is already there or turned off.
+    reopen = () => {
+      if (recording?.isRecording()) return
+      const barWasClosed = store.get().showToolbar && !toolbar.isOpen()
+      if (barWasClosed) toolbar.setOpen(true)
+      if (!barWasClosed || mainInUse()) showMainWindow()
+    }
+    app.on('activate', reopen)
   })
 
   // Quitting while recording stops and saves the recording first, then quits.

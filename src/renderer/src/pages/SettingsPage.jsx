@@ -74,10 +74,10 @@ export function SettingsPage({ settings, error, onUpdate, onChooseFolder, onRese
 
       <Card title="Capture bar">
         <SettingsRow
-          title="Show the capture bar on the desktop"
-          description="A small bar that stays on top of every app, for screenshots, recording and picking a color. Drag it to any corner. It stays when you close this window, and hides itself while capturing or recording."
+          title="Start with only the capture bar"
+          description="PhCapture opens as a small bar that stays on top of every app. Its Settings button opens this window. Turn this off to start with this window and no bar."
         >
-          <Toggle label="Show the capture bar on the desktop" checked={Boolean(settings.showToolbar)} onChange={(showToolbar) => onUpdate({ showToolbar })} />
+          <Toggle label="Start with only the capture bar" checked={Boolean(settings.showToolbar)} onChange={(showToolbar) => onUpdate({ showToolbar })} />
         </SettingsRow>
       </Card>
 

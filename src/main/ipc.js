@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { IPC, PERMISSION_KINDS } from '@shared/ipc.js'
+import { IPC, PERMISSION_KINDS, TOOLBAR_IPC } from '@shared/ipc.js'
 import { validateSettingsPatch } from '@shared/settings.js'
 import { getPermissionSummary, openPermissionSettings } from './permissions.js'
 import { relaunchApp, resetScreenAccess } from './screen-access.js'
@@ -52,7 +52,7 @@ function handle(channel, handler) {
   })
 }
 
-export function registerIpc(store, mainWindowGetter, { updater, shortcuts, showWindow, onInterfaceReady }) {
+export function registerIpc(store, mainWindowGetter, { updater, shortcuts, toolbar, showWindow, onInterfaceReady }) {
   getMainWindow = mainWindowGetter
   store.onChange((settings) => {
     applySystemSettings(settings)
@@ -128,6 +128,12 @@ export function registerIpc(store, mainWindowGetter, { updater, shortcuts, showW
   handle(IPC.showWindow, async () => {
     await showWindow()
     return ok({})
+  })
+  handle(TOOLBAR_IPC.getOpen, () => ok(toolbar.isOpen()))
+  handle(TOOLBAR_IPC.setOpen, async (_event, open) => {
+    if (typeof open !== 'boolean') return fail('INVALID', 'Expected true or false.')
+    await toolbar.setOpen(open)
+    return ok(toolbar.isOpen())
   })
   handle(IPC.shortcutsReady, () => {
     onInterfaceReady()

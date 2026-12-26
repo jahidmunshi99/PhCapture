@@ -35,7 +35,9 @@ describe('Capture bar', () => {
       'recordToggle',
       'pickColor',
       'open',
-      'hide'
+      'close'
     ])
+    // Settings sits just left of the close button.
+    expect(screen.getAllByRole('button').slice(-2).map((b) => b.getAttribute('aria-label'))).toEqual(['Settings and home', 'Close'])
   })
 })
