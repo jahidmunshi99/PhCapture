@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AppWindow, Crop, GripVertical, Maximize2, Monitor, Pipette, Video, X } from 'lucide-react'
+import { AppWindow, Crop, GripVertical, Monitor, Pipette, Settings, Video, X } from 'lucide-react'
 import { formatAccelerator } from '@shared/shortcuts.js'
 import { useThemeEffect } from '../lib/hooks.js'
 
@@ -59,10 +59,10 @@ export function Toolbar({ api }) {
         </BarButton>
       ))}
       <Divider />
-      <BarButton label="Open PhCapture" onClick={() => api.run('open')}>
-        <Maximize2 size={16} aria-hidden="true" />
+      <BarButton label="Settings and home" onClick={() => api.run('open')}>
+        <Settings size={18} aria-hidden="true" />
       </BarButton>
-      <BarButton label="Hide this bar (turn it on again in Settings)" onClick={() => api.run('hide')}>
+      <BarButton label="Close" onClick={() => api.run('close')}>
         <X size={16} aria-hidden="true" />
       </BarButton>
     </div>

@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
+import { startWithMainWindow } from './profile.js'
 
 const require = createRequire(import.meta.url)
 const electronPath = require('electron')
@@ -11,6 +12,7 @@ const appDir = join(import.meta.dirname, '../..')
 let userData
 
 async function launch() {
+  await startWithMainWindow(userData)
   const args = [appDir]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -42,7 +44,7 @@ test('starts on Home with a locked-down renderer', async () => {
     process: typeof window.process,
     api: Object.keys(window.phcapture).sort()
   }))
-  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'camera', 'capture', 'diagnostics', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings', 'shortcuts', 'updates'] })
+  expect(exposed).toEqual({ require: 'undefined', process: 'undefined', api: ['app', 'camera', 'capture', 'diagnostics', 'files', 'permissions', 'recent', 'recording', 'screenshot', 'settings', 'shortcuts', 'toolbar', 'updates'] })
 
   // The asset scheme serves the camera-effect files and nothing else.
   const assets = await page.evaluate(async () => {
@@ -102,7 +104,7 @@ test('remembers the theme and window size across restarts', async () => {
   await app.close()
 
   const saved = JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8'))
-  expect(saved).toMatchObject({ version: 7, theme: 'light' })
+  expect(saved).toMatchObject({ version: 8, theme: 'light' })
 
   ;({ app, page } = await launch())
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')

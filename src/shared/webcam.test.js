@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { cameraSquare, centreFromDrag, DEFAULT_WEBCAM, previewRect, previewStyle, validateWebcamLayout, webcamRect } from './webcam.js'
+import { describe, expect, it, vi } from 'vitest'
+import { cameraSquare, centreFromDrag, DEFAULT_WEBCAM, drawPreview, previewRect, validateWebcamLayout, webcamRect } from './webcam.js'
 
 describe('webcamRect', () => {
   it('places the corner presets inside the safe margin', () => {
@@ -52,12 +52,25 @@ describe('on-screen camera preview', () => {
     expect(rect.y + rect.size).toBeLessThanOrEqual(200)
   })
 
-  it('matches shape, border and mirroring', () => {
-    expect(previewStyle(DEFAULT_WEBCAM, 200)).toEqual({ borderRadius: '50%', border: '5px solid #FFFFFF', transform: 'scaleX(-1)' })
-    expect(previewStyle({ ...DEFAULT_WEBCAM, shape: 'square', border: false, mirror: false }, 200)).toEqual({
-      borderRadius: '0',
-      border: 'none',
-      transform: 'none'
-    })
+  it('paints the camera only inside its shape', () => {
+    const calls = []
+    const ctx = new Proxy({}, { get: (_t, name) => (...args) => calls.push([name, ...args]), set: () => true })
+    drawPreview(ctx, 'camera', 1280, 720, DEFAULT_WEBCAM, 200)
+    const names = calls.map(([name]) => name)
+    expect(calls[0]).toEqual(['clearRect', 0, 0, 200, 200])
+    // The circle is set as the clip before the camera picture is drawn, and the clip is lifted after it.
+    expect(calls).toContainEqual(['arc', 100, 100, 100, 0, Math.PI * 2])
+    expect(names.indexOf('clip')).toBeLessThan(names.indexOf('drawImage'))
+    expect(names.slice(names.indexOf('clip'), names.indexOf('drawImage'))).not.toContain('restore')
+    // Mirrored, and the centred square of the camera frame.
+    expect(calls).toContainEqual(['scale', -1, 1])
+    expect(calls).toContainEqual(['drawImage', 'camera', 280, 0, 720, 720, 0, 0, 200, 200])
+    expect(names).toContain('stroke')
+  })
+
+  it('paints nothing before the camera has a picture', () => {
+    const ctx = { clearRect: vi.fn() }
+    drawPreview(ctx, 'camera', 0, 0, DEFAULT_WEBCAM, 200)
+    expect(ctx.clearRect).toHaveBeenCalled()
   })
 })

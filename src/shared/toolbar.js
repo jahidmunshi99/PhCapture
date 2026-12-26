@@ -10,8 +10,8 @@ export const TOOLBAR_ACTIONS = Object.freeze([
   'screenshotRegion',
   'recordToggle',
   'pickColor',
-  'open',
-  'hide'
+  'open', // the main window, on Home
+  'close'
 ])
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), Math.max(min, max))

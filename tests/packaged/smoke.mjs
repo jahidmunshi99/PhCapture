@@ -23,7 +23,13 @@ delete env.PHCAPTURE_FFMPEG
 delete env.ELECTRON_RENDERER_URL
 const app = await electron.launch({ executablePath, args: process.platform === 'linux' ? ['--no-sandbox'] : [], env })
 try {
-  const page = await app.firstWindow()
+  // A new user sees only the capture bar; its Settings button opens the main window.
+  const bar = await app.firstWindow()
+  await bar.getByRole('button', { name: 'Settings and home' }).waitFor({ timeout: 30_000 })
+  if (app.windows().length !== 1) fail('more than the capture bar opened at launch')
+  const opened = app.waitForEvent('window')
+  await bar.getByRole('button', { name: 'Settings and home' }).click()
+  const page = await opened
   await page.getByRole('heading', { name: 'Home' }).waitFor({ timeout: 30_000 })
   const report = await page.evaluate(async () => {
     const status = async (url) => (await fetch(url).catch(() => ({ status: 'blocked' }))).status

@@ -24,7 +24,7 @@ test.afterEach(async () => {
 
 for (const theme of ['dark', 'light']) {
   test(`main pages pass automated accessibility rules (${theme})`, async () => {
-    await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 4, theme, webcamEnabled: true }))
+    await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 8, showToolbar: false, theme, webcamEnabled: true }))
     const args = [appDir]
     if (process.platform === 'linux') args.push('--no-sandbox')
     const app = await electron.launch({ executablePath: require('electron'), args, env: { ...process.env, PHCAPTURE_USER_DATA: userData, ELECTRON_RENDERER_URL: '' } })

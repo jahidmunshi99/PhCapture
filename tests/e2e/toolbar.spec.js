@@ -13,12 +13,12 @@ const NO_SHORTCUTS = { recordToggle: '', pauseResume: '', screenshotRegion: '', 
 
 let userData
 
-async function launch(settings = {}) {
-  await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 7, shortcuts: NO_SHORTCUTS, ...settings }))
-  return start()
+async function launch(settings = {}, waitFor = settings.showToolbar === false ? 'index' : 'toolbar') {
+  await writeFile(join(userData, 'settings.json'), JSON.stringify({ version: 8, shortcuts: NO_SHORTCUTS, ...settings }))
+  return start(waitFor)
 }
 
-async function start() {
+async function start(waitFor = 'index') {
   const args = [appDir]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({
@@ -26,8 +26,8 @@ async function start() {
     args,
     env: { ...process.env, PHCAPTURE_USER_DATA: userData, ELECTRON_RENDERER_URL: '' }
   })
-  const page = await windowOf(app, 'index')
-  await page.getByRole('heading', { name: 'Home' }).waitFor()
+  const page = await windowOf(app, waitFor)
+  if (waitFor === 'index') await page.getByRole('heading', { name: 'Home' }).waitFor()
   return { app, page }
 }
 
@@ -54,14 +54,13 @@ test.afterEach(async () => {
   await rm(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }).catch(() => {})
 })
 
-test('the bar is off at first, turns on in Settings, keeps its place and can be closed', async () => {
-  let { app, page } = await launch()
-  expect(findWindow(app, 'toolbar')).toBeUndefined()
-  await page.getByRole('button', { name: /^Settings/ }).click()
-  await page.getByRole('switch', { name: 'Show the capture bar on the desktop' }).click()
-  let bar = await windowOf(app, 'toolbar')
+test('PhCapture starts with only the bar; its Settings button opens Home', async () => {
+  // No settings file: a new user.
+  const { app, page: bar } = await start('toolbar')
   await expect.poll(() => visible(app, 'toolbar')).toBe(true)
   expect((await nativeState(app, 'toolbar')).onTop).toBe(true)
+  await bar.waitForTimeout(1500)
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1)
   // The bar gets its own small API and nothing else.
   expect(await bar.evaluate(() => [typeof window.phcapture, Object.keys(window.phcaptureToolbar).sort()])).toEqual(['undefined', ['getState', 'onSettings', 'run']])
   // Every button fits inside the bar.
@@ -71,28 +70,81 @@ test('the bar is off at first, turns on in Settings, keeps its place and can be 
   })
   expect(overflow).toBeLessThanOrEqual(0)
 
+  await run(bar, 'Settings and home')
+  const page = await windowOf(app, 'index')
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
+  await expect.poll(() => visible(app, 'index')).toBe(true)
+  // From another page it goes back to Home, in the same window. The bar stays.
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('switch', { name: 'Start with only the capture bar' })).toBeChecked()
+  await run(bar, 'Settings and home')
+  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
+  expect(await visible(app, 'toolbar')).toBe(true)
+  await app.close()
+})
+
+test('the bar keeps its place, and closing it does not change how PhCapture starts', async () => {
+  let { app, page: bar } = await launch()
+  await expect.poll(() => visible(app, 'toolbar')).toBe(true)
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/toolbar.html')).setPosition(120, 140))
   await app.close()
 
-  ;({ app, page } = await start())
-  bar = await windowOf(app, 'toolbar')
+  ;({ app, page: bar } = await start('toolbar'))
   await expect.poll(() => visible(app, 'toolbar')).toBe(true)
   const { bounds } = await nativeState(app, 'toolbar')
   expect([bounds.x, bounds.y]).toEqual([120, 140])
 
-  await run(bar, /^Hide this bar/)
+  // With the main window open, the close button closes only the bar. Home brings it back.
+  await run(bar, 'Settings and home')
+  const page = await windowOf(app, 'index')
+  await expect(page.getByRole('button', { name: 'Hide capture bar' })).toBeVisible()
+  await run(bar, 'Close').catch(() => {})
   await expect.poll(() => nativeState(app, 'toolbar')).toBeNull()
-  await expect(page.getByRole('button', { name: 'Show capture bar' })).toBeVisible()
+  await page.getByRole('button', { name: 'Show capture bar' }).click()
+  await expect.poll(() => visible(app, 'toolbar')).toBe(true)
+
+  // With nothing else open, it closes PhCapture (macOS keeps apps in the Dock).
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/index.html')).close())
+  await expect.poll(() => nativeState(app, 'index')).toBeNull()
+  bar = await windowOf(app, 'toolbar')
+  if (process.platform === 'darwin') {
+    await run(bar, 'Close').catch(() => {})
+    await expect.poll(() => nativeState(app, 'toolbar')).toBeNull()
+    // Clicking the Dock icon brings back the bar, not the main window.
+    await app.evaluate(({ app: electronApp }) => electronApp.emit('activate'))
+    await expect.poll(() => visible(app, 'toolbar')).toBe(true)
+    expect(await nativeState(app, 'index')).toBeNull()
+    await app.close()
+  } else {
+    const exited = app.waitForEvent('close')
+    await run(bar, 'Close').catch(() => {})
+    await exited
+  }
+
+  ;({ app } = await start('toolbar'))
+  await expect.poll(() => visible(app, 'toolbar')).toBe(true)
+  await app.close()
+})
+
+test('with the bar turned off in Settings, PhCapture starts with the main window', async () => {
+  let { app, page } = await launch({ showToolbar: false })
+  await expect.poll(() => visible(app, 'index')).toBe(true)
+  expect(findWindow(app, 'toolbar')).toBeUndefined()
+  await page.getByRole('navigation').getByRole('button', { name: 'Settings', exact: true }).click()
+  const toggle = page.getByRole('switch', { name: 'Start with only the capture bar' })
+  await toggle.click()
+  await expect.poll(() => visible(app, 'toolbar')).toBe(true)
+  await toggle.click()
+  await expect.poll(() => nativeState(app, 'toolbar')).toBeNull()
   await expect.poll(async () => JSON.parse(await readFile(join(userData, 'settings.json'), 'utf8')).showToolbar).toBe(false)
   await app.close()
 })
 
-test('screenshots from the bar work after the main window is closed', async () => {
+test('screenshots from the bar work without the main window', async () => {
   const { app } = await launch({ showToolbar: true })
   const bar = await windowOf(app, 'toolbar')
   await expect.poll(() => visible(app, 'toolbar')).toBe(true)
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('/index.html')).close())
-  await expect.poll(() => nativeState(app, 'index')).toBeNull()
+  expect(await nativeState(app, 'index')).toBeNull()
 
   await run(bar, 'Screenshot of the full screen')
   const editor = await windowOf(app, 'index')

@@ -29,7 +29,7 @@ function SourceChip({ icon: Icon, children }) {
   )
 }
 
-export function HomePage({ onOpenSaveFolder, capture, recent, settings, recording, onUpdate, onQuickRecord, onSetUpRecording }) {
+export function HomePage({ onOpenSaveFolder, capture, recent, settings, recording, toolbar, onQuickRecord, onSetUpRecording }) {
   const systemAudio = recording.support?.systemAudio
   const micOn = Boolean(settings?.recordMicrophone)
   const systemOn = Boolean(settings?.recordSystemAudio && systemAudio?.available)
@@ -40,10 +40,10 @@ export function HomePage({ onOpenSaveFolder, capture, recent, settings, recordin
         title="Home"
         subtitle="Capture. Create. Communicate."
         actions={
-          settings && (
-            <Button onClick={() => onUpdate({ showToolbar: !settings.showToolbar })} title="A small bar that stays on top of every app">
-              {settings.showToolbar ? <PanelTopClose size={14} aria-hidden="true" /> : <PanelTopOpen size={14} aria-hidden="true" />}
-              {settings.showToolbar ? 'Hide capture bar' : 'Show capture bar'}
+          toolbar.open !== null && (
+            <Button onClick={() => toolbar.setOpen(!toolbar.open)} title="A small bar that stays on top of every app">
+              {toolbar.open ? <PanelTopClose size={14} aria-hidden="true" /> : <PanelTopOpen size={14} aria-hidden="true" />}
+              {toolbar.open ? 'Hide capture bar' : 'Show capture bar'}
             </Button>
           )
         }

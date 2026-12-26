@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { CAPTURE_IPC, IPC, REC_IPC } from '@shared/ipc.js'
+import { CAPTURE_IPC, IPC, REC_IPC, TOOLBAR_IPC } from '@shared/ipc.js'
 
 function subscribe(channel, callback) {
   const listener = (_event, payload) => callback(payload)
@@ -32,6 +32,11 @@ contextBridge.exposeInMainWorld('phcapture', {
     onChange: (callback) => subscribe(IPC.shortcutsChanged, callback),
     onTriggered: (callback) => subscribe(IPC.shortcutTriggered, callback),
     ready: () => ipcRenderer.invoke(IPC.shortcutsReady)
+  },
+  toolbar: {
+    isOpen: () => ipcRenderer.invoke(TOOLBAR_IPC.getOpen),
+    setOpen: (open) => ipcRenderer.invoke(TOOLBAR_IPC.setOpen, open),
+    onChange: (callback) => subscribe(TOOLBAR_IPC.openChanged, callback)
   },
   updates: {
     getState: () => ipcRenderer.invoke(IPC.updateGetState),

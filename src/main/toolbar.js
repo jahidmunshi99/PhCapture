@@ -33,11 +33,12 @@ function workAreas() {
   return [primary, ...screen.getAllDisplays().filter((d) => d.id !== primary.id)].map((d) => d.workArea)
 }
 
-// onAction(action) runs a button; onDismissed() is called when the user closes the bar.
-export function createToolbar({ loadPage, getSettings, onAction, onDismissed }) {
+// onAction(action) runs a button; onDismissed() is called when the system or the
+// keyboard closed the bar; onOpenChange(open) whenever it opens or closes.
+export function createToolbar({ loadPage, getSettings, onAction, onDismissed, onOpenChange }) {
   let win = null
   let loaded = false
-  let enabled = false
+  let opened = false
   let quitting = false
   let saveTimer = null
   const suspended = new Set() // reasons the bar is hidden for now
@@ -96,9 +97,12 @@ export function createToolbar({ loadPage, getSettings, onAction, onDismissed }) 
     bar.on('close', () => savePosition(bar.getBounds()))
     bar.on('closed', () => {
       if (win !== bar) return
-      // Closed by the system or the keyboard (Alt+F4), not by the setting.
+      // Closed by the system or the keyboard (Alt+F4), not by setOpen(false).
       win = null
-      if (!quitting) onDismissed()
+      opened = false
+      if (quitting) return
+      onOpenChange(false)
+      onDismissed()
     })
     await loadPage(bar, 'toolbar')
     if (win !== bar) return
@@ -106,16 +110,24 @@ export function createToolbar({ loadPage, getSettings, onAction, onDismissed }) 
     apply()
   }
 
-  function setEnabled(value) {
-    if (value === enabled) return
-    enabled = value
-    if (enabled) {
-      open().catch((error) => console.warn('[toolbar] could not open:', error.message))
-      return
+  // Shows or closes the bar. Resolves with false if it could not be opened.
+  async function setOpen(value) {
+    if (value === opened) return true
+    opened = value
+    onOpenChange(opened)
+    if (opened) {
+      try {
+        await open()
+        return true
+      } catch (error) {
+        console.warn('[toolbar] could not open:', error.message)
+        return false
+      }
     }
     const bar = win
     win = null
     if (bar && !bar.isDestroyed()) bar.close()
+    return true
   }
 
   const handle = (channel, handler) =>
@@ -138,7 +150,8 @@ export function createToolbar({ loadPage, getSettings, onAction, onDismissed }) 
   screen.on('display-metrics-changed', keepOnScreen)
 
   return {
-    setEnabled,
+    setOpen,
+    isOpen: () => opened,
     // Hides the bar for one reason until resume() with the same reason.
     // Returns true if it was on the screen, so the caller can wait for it to go.
     suspend(reason) {

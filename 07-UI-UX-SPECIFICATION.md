@@ -44,7 +44,7 @@ A compact horizontal or vertical floating toolbar:
 
 Toolbar should be movable, keyboard accessible and dismissible.
 
-Implemented as the **capture bar** (owner request, 2026-12-22): horizontal, 304 × 48, follows the app theme, off by default, setting `showToolbar`. On macOS it is a panel, so it stays above full-screen apps and a click does not bring PhCapture's other windows forward. The app keeps running while the bar is shown, even with the main window closed; hiding the bar then shows the main window. Scrolling capture is not offered yet (SCR-09).
+Implemented as the **capture bar** (owner request, 2026-12-22): horizontal, 304 × 48, follows the app theme. Since 1.3.0 (owner request, 2026-12-26) PhCapture starts with only the bar, and its Settings button, just left of the close button, opens the main window on Home; an open screenshot with unsaved drawings stays open instead. Setting `showToolbar` (on by default): off starts with the main window and no bar. On macOS it is a panel, so it stays above full-screen apps and a click does not bring PhCapture's other windows forward. The app keeps running while the bar is shown, even with the main window closed; closing the bar lasts until the next start and quits PhCapture when no main window is open (macOS: it stays in the Dock, and the Dock icon brings the bar back). Scrolling capture is not offered yet (SCR-09).
 
 ### Color picker
 Windows: a frozen picture of each display with a magnifier and the live hex code; click or Enter copies, arrow keys move one pixel, Esc cancels. macOS: the system color sampler, because screen captures there use the display's own color space. A short message confirms the copied code.

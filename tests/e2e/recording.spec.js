@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
+import { startWithMainWindow } from './profile.js'
 
 const require = createRequire(import.meta.url)
 const electronPath = require('electron')
@@ -22,6 +23,7 @@ async function launch({ fakeMedia = false, extraArgs = [] } = {}) {
   // Chromium's fake devices make the microphone testable on any machine. They
   // also replace the screen with a generated picture, so only the microphone
   // test uses them; the others record the real screen.
+  await startWithMainWindow(userData)
   const args = [appDir]
   if (fakeMedia) args.push('--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream')
   if (process.platform === 'linux') args.push('--no-sandbox')
@@ -351,7 +353,20 @@ test('shows the camera on the screen while recording, and the setting turns it o
   await expect(hud.getByRole('button', { name: 'Hide webcam' })).toBeVisible({ timeout: 20_000 })
 
   // The camera plays in the preview, which sits where the webcam is in the recording and never takes the mouse.
-  await expect.poll(() => preview.evaluate(() => document.getElementById('video').videoWidth), { timeout: 15_000 }).toBeGreaterThan(0)
+  // Transparency (0 to 255) in the middle, at the top edge of the circle and in the four corners outside it.
+  const alpha = () =>
+    preview.evaluate(() => {
+      const canvas = document.getElementById('camera')
+      const at = (x, y) => canvas.getContext('2d').getImageData(Math.floor(x * (canvas.width - 1)), Math.floor(y * (canvas.height - 1)), 1, 1).data[3]
+      return { middle: at(0.5, 0.5), top: at(0.5, 0.01), corners: [at(0, 0), at(1, 0), at(0, 1), at(1, 1), at(0.1, 0.1), at(0.9, 0.9)] }
+    })
+  await expect.poll(alpha, { timeout: 15_000 }).toEqual({ middle: 255, top: 255, corners: [0, 0, 0, 0, 0, 0] })
+  // The picture moves: the fake camera changes all the time.
+  const picture = () => preview.evaluate(() => document.getElementById('camera').toDataURL())
+  const first = await picture()
+  await expect.poll(async () => (await picture()) === first).toBe(false)
+  // No <video> in the page: Windows can show one without its rounded corners.
+  expect(await preview.evaluate(() => document.querySelectorAll('video').length)).toBe(0)
   const expected = previewRect({ anchor: 'bottom-right', size: 0.24 }, display.bounds)
   const win = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('camera.html'))
@@ -359,7 +374,15 @@ test('shows the camera on the screen while recording, and the setting turns it o
   })
   expect(win).toMatchObject({ visible: true, focusable: false, onTop: true })
   expect(win.bounds).toEqual({ x: expected.x, y: expected.y, width: expected.size, height: expected.size })
-  expect(await preview.evaluate(() => getComputedStyle(document.getElementById('frame')).borderRadius)).toBe('50%')
+  // The window as the system gets it has nothing outside the circle either.
+  const corners = await app.evaluate(async ({ BrowserWindow }) => {
+    const image = await BrowserWindow.getAllWindows().find((b) => b.webContents.getURL().includes('camera.html')).webContents.capturePage()
+    const { width, height } = image.getSize()
+    const pixels = image.toBitmap()
+    const at = (x, y) => pixels[(Math.floor(y * (height - 1)) * width + Math.floor(x * (width - 1))) * 4 + 3]
+    return { middle: at(0.5, 0.5), corners: [at(0, 0), at(1, 0), at(0, 1), at(1, 1)] }
+  })
+  expect(corners).toEqual({ middle: 255, corners: [0, 0, 0, 0] })
 
   // Hiding the webcam from the HUD hides the preview too.
   await hud.getByRole('button', { name: 'Hide webcam' }).click()

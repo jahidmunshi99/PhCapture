@@ -8,6 +8,7 @@ import { Editor } from './editor/Editor.jsx'
 import { Picker } from './components/Picker.jsx'
 import { useAppInfo, usePermissions, useSettings, useThemeEffect } from './lib/hooks.js'
 import { useCapture } from './lib/useCapture.js'
+import { useToolbar } from './lib/useToolbar.js'
 import { useRecording } from './lib/useRecording.js'
 import { recordingRequest } from './lib/recordingRequest.js'
 import { RecordingResult } from './components/RecordingResult.jsx'
@@ -29,6 +30,7 @@ export default function App() {
   const [screenHelp, setScreenHelp] = useState(false) // macOS Screen Recording help
 
   const recording = useRecording()
+  const toolbar = useToolbar()
   useThemeEffect(settings?.theme)
 
   const refreshRecent = useCallback(async () => {
@@ -58,9 +60,13 @@ export default function App() {
   useEffect(
     () =>
       window.phcapture.app.onNavigate((target) => {
-        if (PAGE_IDS.includes(target)) setPage(target)
+        if (!PAGE_IDS.includes(target)) return
+        setPage(target)
+        // The editor covers the pages. Leave it, unless that would throw away drawings.
+        if (editing && unsavedEdits.current) setNotice('This screenshot has changes you have not saved. Save or copy it, or close it to discard them.')
+        else setEditing(null)
       }),
-    []
+    [editing]
   )
 
   const openSaveFolder = useCallback(async () => {
@@ -182,7 +188,7 @@ export default function App() {
               recent={recent}
               settings={settings}
               recording={recording}
-              onUpdate={update}
+              toolbar={toolbar}
               onQuickRecord={quickRecord}
               onSetUpRecording={() => setPage('capture')}
             />

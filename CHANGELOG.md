@@ -2,6 +2,19 @@
 
 All notable changes to PhCapture. Versions follow [semantic versioning](https://semver.org/).
 
+## 1.3.0 (2026-12-26)
+
+PhCapture now starts as a small bar, out of your way.
+
+### Changed
+- **PhCapture opens with only the capture bar.** The main window stays closed until you need it. This also applies after updating from an older version. Prefer the main window at the start? Turn off **Start with only the capture bar** in Settings › Capture bar.
+- **Settings button on the capture bar,** just left of the close button. It opens the PhCapture window on Home, with every setting.
+- The bar's close button now closes the bar only for now; it is back the next time you start PhCapture. On Windows, if the main window is not open either, PhCapture closes. On a Mac it stays in the Dock, and a click on the Dock icon brings the bar back. **Hide capture bar** on Home works the same way.
+
+### Fixed
+- Windows 11: parts of the camera picture could show outside the circle of the on-screen camera while recording. The camera is now cut to its shape before it reaches the screen.
+- macOS: Settings, Home and Recordings in the menu bar now also work when the main window is closed.
+
 ## 1.2.0 (2026-12-23)
 
 A capture bar that is always at hand, and a color picker.

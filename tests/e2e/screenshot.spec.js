@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
+import { startWithMainWindow } from './profile.js'
 
 const require = createRequire(import.meta.url)
 const electronPath = require('electron')
@@ -13,6 +14,7 @@ let videosDir
 let saveDir
 
 async function launch() {
+  await startWithMainWindow(userData)
   const args = [appDir]
   if (process.platform === 'linux') args.push('--no-sandbox')
   const app = await electron.launch({

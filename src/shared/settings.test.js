@@ -46,7 +46,7 @@ describe('migrateSettings', () => {
 describe('recording settings', () => {
   it('adds recording defaults when upgrading version 1 settings', () => {
     const upgraded = migrateSettings({ version: 1, theme: 'light' })
-    expect(upgraded).toMatchObject({ version: 7, showToolbar: false, theme: 'light', recordStartDelay: 0, webcamPreview: true, webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
+    expect(upgraded).toMatchObject({ version: 8, showToolbar: true, theme: 'light', recordStartDelay: 0, webcamPreview: true, webcamEnabled: false, webcamBackground: 'none', checkForUpdates: true, recordAnnotations: true, recordingPreset: 'balanced', recordMicrophone: false, microphoneId: 'default', recordSystemAudio: false })
   })
   it('accepts valid recording choices and refuses bad ones', () => {
     expect(validateSettingsPatch({ recordingPreset: 'small', recordMicrophone: true, microphoneId: 'abc' }).ok).toBe(true)
@@ -89,7 +89,9 @@ describe('phase 5 settings', () => {
   it('lets the page turn the capture bar on and off', () => {
     expect(validateSettingsPatch({ showToolbar: true }).ok).toBe(true)
     expect(validateSettingsPatch({ showToolbar: 'yes' }).ok).toBe(false)
-    expect(migrateSettings({ version: 7, showToolbar: true }).showToolbar).toBe(true)
+    // Off until version 8, when PhCapture began to start with the bar; a later "off" is kept.
+    expect(migrateSettings({ version: 7, showToolbar: false }).showToolbar).toBe(true)
+    expect(migrateSettings({ version: 8, showToolbar: false }).showToolbar).toBe(false)
   })
 
   it('lets the page change shortcuts and the background but never the stored picture name', () => {

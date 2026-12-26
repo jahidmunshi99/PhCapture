@@ -33,7 +33,8 @@ Apple silicon. "Processor: … Intel" means Intel.
 2. Open the downloaded file.
 3. A blue window may say **"Windows protected your PC"**. Click **More info**, then **Run anyway**.
 4. Follow the installer. You can choose the folder; the default is fine.
-5. Start PhCapture from the Start menu or the desktop shortcut.
+5. Start PhCapture from the Start menu or the desktop shortcut. It opens as a small bar at the top right of the screen;
+   the Settings button (gear) on it opens the full window.
 
 Windows does not ask for screen-recording permission. If you want to use the microphone or the camera, make sure they
 are allowed in **Settings › Privacy & security › Microphone / Camera** ("Let desktop apps access…" must be on).
@@ -48,7 +49,8 @@ are allowed in **Settings › Privacy & security › Microphone / Camera** ("Let
 5. Open  › **System Settings › Privacy & Security**. Scroll down to **Security**. You will see
    *"PhCapture" was blocked to protect your Mac.* Click **Open Anyway**.
 6. Click **Open Anyway** again in the box that appears and enter your Mac password (or use Touch ID).
-7. PhCapture opens. From now on it opens normally, like any other app.
+7. PhCapture opens as a small bar at the top right of the screen; the Settings button (gear) on it opens the full window.
+   From now on it opens normally, like any other app.
 
 > On macOS 14 Sonoma and older you can also right-click (or Control-click) PhCapture in Applications, choose
 > **Open**, then **Open** again.
@@ -124,6 +126,10 @@ managed by your school or company, it may block apps that are not signed; ask yo
 **The camera or microphone is not listed.** Check that no other app is using it, that it is allowed in the privacy
 settings above, then restart PhCapture.
 
+**PhCapture starts, but I see no window.** Since 1.3.0 it opens as a small bar that stays on top of other apps, at the top
+right of the screen or where you last left it. Click the gear on it for the full window. To start with the full window, turn
+off **Start with only the capture bar** in **Settings › Capture bar**.
+
 **Still stuck?** [Open an issue](https://github.com/jahidmunshi99/PhCapture/issues/new?template=bug_report.yml) and
 paste the report from **Settings › Help › Diagnostic report** (personal folder names are hidden).
 
@@ -184,6 +190,12 @@ xattr -dr com.apple.quarantine /Applications/PhCapture.app
 পুরনো অনুমতিটা পুরনো কপির সাথে থেকে যায়। PhCapture-এর **Allow screen recording** উইন্ডোতে **Fix permission** চাপুন,
 তারপর **Screen & System Audio Recording**-এ PhCapture চালু করে **Quit & Reopen** চাপুন। নিজে করতে চাইলে: তালিকায়
 PhCapture সিলেক্ট করে **−** দিয়ে মুছুন, **+** দিয়ে Applications থেকে আবার যোগ করুন, তারপর অ্যাপটি বন্ধ করে আবার খুলুন।
+
+### প্রথমবার চালু করার পর
+
+PhCapture চালু করলে স্ক্রিনের উপরে ডান কোণায় শুধু ছোট **Capture Bar** খোলে। বারের **সেটিংস (গিয়ার) আইকনে** ক্লিক করলে
+হোম পেজসহ পুরো অ্যাপ খুলবে। শুরুতেই পুরো অ্যাপ চাইলে **Settings › Capture bar**-এ **Start with only the capture bar**
+বন্ধ করুন।
 
 ### আপডেট
 
